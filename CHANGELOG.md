@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `authoring.compact-text-area` is the compact control for a text area that grows from one line.
+  Its block padding centres one line in the control height, so the text sits where an input's does.
 - The editor's proportional element insets use the element query container's inline size.
   Headings, nested content and occurrence controls therefore share one alignment instead
   of resolving percentage insets against progressively narrower containing blocks.

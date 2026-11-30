@@ -20,6 +20,23 @@
   }
 }
 
+// A text area that grows from one line, set beside compact inputs. A text area sets its first line
+// at the top of its box, where an input centres its one line in the control height. This block
+// padding centres one line instead, so a one-line text area shows its text where the inputs beside
+// it do, and each further line grows the box by one line. The 1px is compact-control's border.
+@mixin compact-text-area {
+  @include compact-control;
+  padding-block: calc(
+    (
+        var(--cedar-control-height, var(--cedar-control-height-default)) - var(
+            --cedar-control-line-height,
+            var(--cedar-control-line-height-default)
+          )
+      ) /
+      2 - 1px
+  );
+}
+
 // Authoring tables follow content height, not the taller workspace listing rows.
 // Keep action controls at their normal size; long values can still wrap naturally.
 @mixin compact-table {

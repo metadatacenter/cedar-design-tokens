@@ -47,3 +47,17 @@ test('settings dialog actions follow theme states without fixed content height',
   assert.match(css, /font-weight: var\(--cedar-font-weight-medium/);
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i);
 });
+
+test('a compact text area centres one line where a compact input does, and grows by lines', () => {
+  const css = compile('textarea { @include authoring.compact-text-area; }');
+  assert.match(css, /min-height: var\(--cedar-control-height, var\(--cedar-control-height-default\)\)/);
+  // The block padding is half of what the control height leaves beside one line, less the border.
+  assert.match(
+    css,
+    /padding-block: calc\(\(var\(--cedar-control-height, var\(--cedar-control-height-default\)\) - var\(--cedar-control-line-height, var\(--cedar-control-line-height-default\)\)\) \/ 2 - 1px\)/,
+  );
+  assert.ok(
+    css.indexOf('padding-block') > css.indexOf('padding: var(--cedar-space-1)'),
+    'block padding follows the shorthand',
+  );
+});

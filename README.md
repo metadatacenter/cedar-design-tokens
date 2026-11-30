@@ -143,7 +143,9 @@ disabled-control opacity. Text that must stay readable takes the muted text colo
 still win. Ordinary table rows use `spacing.$table-row-height` (44px); compact
 rows use `row-height-compact` as a minimum and grow for wrapped content. A control
 that its own content would make smaller than WCAG 2.2's 24px minimum target takes
-`spacing.$target-size-minimum` as its minimum height.
+`spacing.$target-size-minimum` as its minimum height. `authoring.compact-text-area`
+is the compact control for a text area that grows from one line: its block padding
+centres one line in the control height, so its text sits where an input's does.
 
 The two control line heights also set the line height of text outside controls.
 `control-line-height-default` is the body line, which menus, tabs, notices,
