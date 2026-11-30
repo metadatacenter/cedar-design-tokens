@@ -4,6 +4,8 @@
 
 - `authoring.compact-text-area` is the compact control for a text area that grows from one line.
   Its block padding centres one line in the control height, so the text sits where an input's does.
+- A hovered tab takes the primary text colour over a line in the rule colour. Only the open tab
+  takes the theme colour, so a tab under the pointer no longer reads as open.
 - The editor's proportional element insets use the element query container's inline size.
   Headings, nested content and occurrence controls therefore share one alignment instead
   of resolving percentage insets against progressively narrower containing blocks.

@@ -203,8 +203,11 @@
   font-weight: var(--cedar-font-weight-medium);
   line-height: var(--cedar-control-line-height-default);
   cursor: pointer;
-  &:hover {
-    color: var(--cedar-color-primary);
+  // Only the open tab takes the theme colour. A hovered tab darkens and takes a rule in the rule
+  // colour, so a tab under the pointer never reads as open.
+  &:hover:not([aria-selected='true']) {
+    border-bottom-color: var(--cedar-border-rule);
+    color: var(--cedar-text-primary);
   }
   &[aria-selected='true'] {
     border-bottom-color: var(--cedar-color-primary);

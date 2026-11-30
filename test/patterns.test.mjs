@@ -336,3 +336,17 @@ test('a Material menu item takes the shared inline inset whichever stylesheet co
     assert.match(css, new RegExp(`--mat-menu-item-${side}-spacing: var\\(--cedar-space-3\\)`));
   assert.match(css, /padding: var\(--cedar-space-2\) var\(--cedar-space-3\)/);
 });
+
+test('only the open tab takes the theme colour; a hovered tab darkens over a rule-coloured line', () => {
+  const css = sass.compileString(`@use 'patterns'; .tab { @include patterns.tab; }`, { loadPaths: ['scss'] }).css;
+  const rule = (selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  };
+  const hovered = rule('.tab:hover:not([aria-selected=true])');
+  assert.match(hovered, /color: var\(--cedar-text-primary\)/);
+  assert.match(hovered, /border-bottom-color: var\(--cedar-border-rule\)/);
+  assert.doesNotMatch(hovered, /--cedar-color-primary/);
+  assert.match(rule('.tab[aria-selected=true]'), /color: var\(--cedar-color-primary\)/);
+  assert.doesNotMatch(css, /\.tab:hover\s*\{/);
+});
