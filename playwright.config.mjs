@@ -19,7 +19,7 @@ export default defineConfig({
   // A build that runs several suites at once grants each a share of its workers.
   workers: process.env.CEDAR_TEST_WORKERS ? Number(process.env.CEDAR_TEST_WORKERS) : undefined,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? 'line' : 'list',
+  reporter: [[process.env.CI ? 'line' : 'list'], ['json', { outputFile: `test-reports/cedar-playwright-${process.pid}.json` }]],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], launchOptions: firefoxLaunch } },

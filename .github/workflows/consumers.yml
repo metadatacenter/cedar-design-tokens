@@ -128,3 +128,12 @@ jobs:
           path: |
             consumer/browser/test-results/
             consumer/visual/test-results/
+
+      - name: Retain individual test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-records-consumer-${{ matrix.repo }}-${{ matrix.shard }}
+          path: '**/test-reports/**'
+          if-no-files-found: ignore
+          retention-days: 90

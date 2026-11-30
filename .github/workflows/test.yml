@@ -47,7 +47,7 @@ jobs:
       # emitted, nothing declared twice, and the properties reaching a shadow root
       # as well as a document.
       - name: Test the adoption checker
-        run: python3 -m unittest discover -s tools -p 'test_*.py'
+        run: python3 tools/run_unittest.py discover -s tools -p 'test_*.py'
 
       - name: Run the tests
         run: npm test
@@ -58,3 +58,12 @@ jobs:
       # The shared layout checks against fixture pages, each built to produce one finding or none.
       - name: Test the layout checks in a browser
         run: npm run test:browser
+
+      - name: Retain individual test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-records-test
+          path: '**/test-reports/**'
+          if-no-files-found: ignore
+          retention-days: 90
