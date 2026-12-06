@@ -91,3 +91,11 @@ class EmbeddedStylesTest(unittest.TestCase):
         rows = self.rules('page.html', page)
         self.assertEqual([('dynamic-style', 11), ('spacing', 4)], [(r['rule'], r['line']) for r in rows])
         self.assertEqual([], self.rules('page.html', '<style>a { color: var(--cedar-color-primary); }</style>'))
+        unusual_end = "<script>\n  el.style.color = 'red';\n</script\t\n bar>"
+        self.assertEqual([('dynamic-style', 2)], [(r['rule'], r['line']) for r in self.rules('page.html', unusual_end)])
+
+    def test_escaped_quotes_in_css_strings_do_not_backtrack(self):
+        # Unclosed string with many escaped characters must finish in linear time.
+        tricky = 'a { content: "' + ('\\a' * 5000) + '; color: #123456; }'
+        rows = findings('x.css', tricky, 2)
+        self.assertEqual(['color'], [r['rule'] for r in rows])

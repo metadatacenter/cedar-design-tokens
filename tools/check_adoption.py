@@ -139,7 +139,7 @@ def findings(path, source, policy=1):
     # Preserve newlines so diagnostics retain original source locations.
     clean = COMMENT.sub(lambda m: re.sub(r'[^\n]', ' ', m[0]), source)
     clean = re.sub(r'#\{([^{}]*)\}', lambda m: '  ' + m[1] + ' ', clean)
-    clean = re.sub(r'''(["'])(?:\\.|(?!\1).)*?\1''',
+    clean = re.sub(r'"(?:\\.|[^"\\\n])*"|' + r"'(?:\\.|[^'\\\n])*'",
                    lambda m: re.sub(r'[;{}]', ' ', m[0]), clean)
     for match in DECL.finditer(clean):
         prop, value = match.groups()

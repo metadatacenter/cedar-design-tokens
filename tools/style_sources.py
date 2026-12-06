@@ -3,6 +3,7 @@
 The guard deliberately rejects dynamic paint/typography bindings: semantic classes or
 custom properties make their styling inspectable. Positional layout bindings are local.
 """
+from html.parser import HTMLParser
 import re
 from pathlib import Path
 
@@ -63,8 +64,8 @@ def sources(path, source, policy=2):
     templates = [(0, source)] if Path(path).suffix in ('.html', '.tsx', '.jsx') else []
     if Path(path).suffix == '.html':
         # A page's own script reaches the document as directly as a component's code does.
-        for match in re.finditer(r'<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script\s*>', source, re.S | re.I):
-            yield from sources(Path('inline.js'), _at(source, match.start(1)) + match[1], policy)
+        for start_line, body in _inline_scripts(source):
+            yield from sources(Path('inline.js'), '\n' * (start_line - 1) + body, policy)
     if Path(path).suffix in ('.ts', '.js', '.mjs', '.tsx', '.jsx'):
         if policy >= 4:
             yield from policy_4_script(source, properties)
@@ -146,6 +147,42 @@ def sources(path, source, policy=2):
 
 def _at(source, index):
     return '\n' * source[:index].count('\n')
+
+
+class _InlineScriptExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self._in_script = False
+        self._start_line = None
+        self._chunks = []
+        self.scripts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == 'script' and not any(name.lower() == 'src' for name, _ in attrs):
+            self._in_script = True
+            self._start_line = None
+            self._chunks = []
+
+    def handle_data(self, data):
+        if self._in_script:
+            if self._start_line is None:
+                self._start_line = self.getpos()[0]
+            self._chunks.append(data)
+
+    def handle_endtag(self, tag):
+        if self._in_script and tag.lower() == 'script':
+            if self._chunks:
+                self.scripts.append((self._start_line or 1, ''.join(self._chunks)))
+            self._in_script = False
+            self._start_line = None
+            self._chunks = []
+
+
+def _inline_scripts(source):
+    parser = _InlineScriptExtractor()
+    parser.feed(source)
+    parser.close()
+    return parser.scripts
 
 
 def _decorators(source):
