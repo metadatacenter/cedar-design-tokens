@@ -218,13 +218,27 @@ HOSTS = {name.removeprefix('cedar-') for name in json.loads((Path(__file__).pare
 
 
 # The only host adapter allowed to redirect shared defaults. Names and owning file are exact.
-CETP_BRIDGE = {shared: 'var(--cetp-' + host + ')' for shared, host in {
+#
+# The term picker reads each of its public properties through a private one, `--_cetp-*`, whose
+# fallback is CEDAR's value. Declaring the public property on `:host` would set it on the element and
+# hide a theme an ancestor declares, so the picker never declares it. Each shared role is re-pointed
+# at the private property, and the two derived type steps are private only.
+CETP_ROLES = {
     'color-primary': 'color-primary', 'color-on-primary': 'color-on-primary',
     'text-title': 'color-heading', 'text-primary': 'color-text', 'text-muted': 'color-muted',
     'surface-subtle': 'color-surface', 'border-rule': 'color-border',
     'status-warning-text': 'color-warning', 'font-family': 'font-family',
     'font-size': 'font-size', 'font-size-small': 'font-size-small', 'font-size-large': 'font-size-large',
-}.items()}
+}
+CETP_BRIDGE = {shared: 'var(--_cetp-' + host + ')' for shared, host in CETP_ROLES.items()}
+# The host contract: the ten properties an embedder may set, read only by the picker's own styles.
+CETP_PUBLIC = {'--cetp-' + host for host in CETP_ROLES.values()} - {'--cetp-font-size-small', '--cetp-font-size-large'}
+
+
+def is_cetp_adapter(repo, path):
+    """Whether this is the term picker's own stylesheet, the one file the bridge may live in."""
+    return (str(path) == 'src/app/cedar-embeddable-term-picker.scss'
+            and json.loads((repo / 'package.json').read_text()).get('name') == 'cedar-embeddable-term-picker')
 
 def token_names(text):
     source = COMMENT.sub('', text)
@@ -349,6 +363,8 @@ def scan_styles(repo, policy=1, ref=None):
                         yield from inspect_alias(name, prop, set())
                     if name.startswith('--cedar-') or name in local:
                         continue
+                    if name in CETP_PUBLIC and is_cetp_adapter(repo, path):
+                        continue
                     yield {'id': hashlib.sha256(f'{path}|unknown-variable|{name}'.encode()).hexdigest()[:20],
                            'file': str(path), 'line': snippet[:declaration.start(1)].count('\n') + 1,
                            'rule': 'unknown-variable', 'property': prop, 'value': name, 'severity': 'gate'}
@@ -386,9 +402,7 @@ def scan_styles(repo, policy=1, ref=None):
             for match in re.finditer(r'(?<![\w-])[\'"]?--cedar-([\w-]+)[\'"]?\s*:\s*([^;{}]*)', '\n'.join(snippets)):
                 # A component may re-point a shared role to its own documented host property, as the
                 # term picker does with `--cetp-*`, so shared recipes follow what an embedder sets.
-                if (str(path) == 'src/app/cedar-embeddable-term-picker.scss'
-                        and json.loads((repo / 'package.json').read_text()).get('name') == 'cedar-embeddable-term-picker'
-                        and CETP_BRIDGE.get(match[1]) == match[2].strip()):
+                if is_cetp_adapter(repo, path) and CETP_BRIDGE.get(match[1]) == match[2].strip():
                     continue
                 if match[1] in shared or match[1] in RETIRED:
                     value = '--cedar-' + match[1]

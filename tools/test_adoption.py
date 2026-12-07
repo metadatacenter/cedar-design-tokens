@@ -437,21 +437,42 @@ class AdoptionTest(unittest.TestCase):
         self.style.unlink()
         adapter = self.repo / 'src/app/cedar-embeddable-term-picker.scss'
         adapter.parent.mkdir()
-        adapter.write_text('a { --cetp-color-primary: var(--cedar-color-primary); --cedar-color-primary: var(--cetp-color-primary); }')
+        tokens = "@use '@org.metadatacenter/cedar-design-tokens/tokens';\n"
+        bridge = (tokens + 'a { --cedar-color-primary: var(--_cetp-color-primary); '
+                  '--_cetp-color-primary: var(--cetp-color-primary, #{tokens.$color-primary}); }')
+        adapter.write_text(bridge)
         self.assertTrue(any(r['rule'] == 'token-override' for r in check.scan_styles(self.repo, 2)))
+        self.assertTrue(any(r['rule'] == 'unknown-variable' for r in check.scan_styles(self.repo, 2)))
         (self.repo / 'package.json').write_text('{"name":"cedar-embeddable-term-picker"}')
         # The picker renders into its own shadow root, which must carry the shared focus ring.
         (self.repo / 'src/app/cedar-embeddable-term-picker.ts').write_text(
             "@Component({ styleUrl: './focus.scss', encapsulation: ViewEncapsulation.ShadowDom })")
         (self.repo / 'src/app/focus.scss').write_text(
             "@use '@org.metadatacenter/cedar-design-tokens/controls';\n@include controls.focus-states;")
+        # A public property is read through a private one and never declared, so a theme an ancestor
+        # sets reaches the picker. The shared role follows the private property.
         self.assertEqual([], list(check.scan_styles(self.repo, 2)))
         # The derived type steps follow the host's base size, so headings scale with it.
-        adapter.write_text('a { --cetp-font-size-large: calc(var(--cetp-font-size) + 4px); '
-                           '--cedar-font-size-large: var(--cetp-font-size-large); --cetp-font-size: 14px; }')
+        adapter.write_text(tokens + 'a { --_cetp-font-size: var(--cetp-font-size, #{tokens.$font-size}); '
+                           '--_cetp-font-size-large: calc(var(--_cetp-font-size) + 4px); '
+                           '--cedar-font-size-large: var(--_cetp-font-size-large); }')
         self.assertEqual([], list(check.scan_styles(self.repo, 2)))
-        adapter.write_text('a { --cetp-color-primary: var(--cedar-color-primary); --cedar-space-1: var(--cetp-color-primary); }')
+        # A derived step is private only: no embedder sets it, so reading one is not the contract.
+        adapter.write_text(tokens + 'a { --_cetp-font-size-large: var(--cetp-font-size-large, #{tokens.$font-size-large}); }')
+        self.assertTrue(any(r['rule'] == 'unknown-variable' for r in check.scan_styles(self.repo, 2)))
+        # Nor is a public property any role's: each pair is exact.
+        adapter.write_text(tokens + 'a { --_cetp-color-primary: var(--cetp-color-primary, #{tokens.$color-primary}); '
+                           '--cedar-space-1: var(--_cetp-color-primary); }')
         self.assertTrue(any(r['rule'] == 'token-override' for r in check.scan_styles(self.repo, 2)))
+        adapter.write_text('a { --cedar-color-primary: var(--cetp-color-primary); }')
+        self.assertTrue(any(r['rule'] == 'token-override' for r in check.scan_styles(self.repo, 2)))
+        # The public names are the picker's alone: another file reading one still reads an unknown name.
+        (self.repo / 'src/app/focus.scss').write_text(
+            "@use '@org.metadatacenter/cedar-design-tokens/controls';\n@include controls.focus-states;\n"
+            'b { color: var(--cetp-color-primary, var(--cedar-color-primary)); }')
+        adapter.write_text(bridge)
+        self.assertTrue(any(r['rule'] == 'unknown-variable' and r['file'].endswith('focus.scss')
+                            for r in check.scan_styles(self.repo, 2)))
 
     def test_runtime_token_writes_are_unconditionally_rejected(self):
         self.style.write_text('')
