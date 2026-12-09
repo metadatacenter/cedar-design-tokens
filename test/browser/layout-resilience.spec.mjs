@@ -6,7 +6,7 @@ import { VIEWPORTS, check, measure } from '../../surfaces/layout-resilience.mjs'
 
 const STATE = 'fixture';
 
-/** Opens `body` at the viewport `check` measures in. */
+/** Opens `body` at the viewport `which` measures in. */
 async function open(page, which, body, css = '') {
   await page.setViewportSize(VIEWPORTS[which]);
   await page.setContent(

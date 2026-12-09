@@ -69,8 +69,8 @@ MATERIAL_INPUT = re.compile(r'--(?:mat|mdc)-[\w-]+')
 
 
 def material_input_rule(prop, value, policy):
-    """Policy 4: a Material input carries a type size, line height, weight, tracking, corner or
-    control height like any declaration, and the same literal rules apply to it."""
+    """Policy 4: a Material input carries a type size, line height, weight, tracking, font family,
+    corner or control height like any declaration, and the same literal rules apply to it."""
     plain = re.sub(r'\s*!important$', '', value, flags=re.I)
     if prop.endswith('-size') and not re.search(r'-(?:icon|state-layer|handle|track|touch-target|indicator)-size$', prop):
         return 'typography' if literal_typography('font-size', plain, policy) else None

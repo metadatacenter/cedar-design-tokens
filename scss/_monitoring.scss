@@ -49,8 +49,8 @@ $-trace-bar: (
   color: var(--cedar-monitor-copy-toast-text, #ffffff);
 }
 
-// These are informational emphasis and active-action treatments, not disabled controls. Text that
-// must stay readable, such as an unreachable service's row, takes the muted text colour instead.
+// Informational emphasis, not a disabled control. Text that must stay readable, such as an
+// unreachable service's row, takes the muted text colour instead.
 $-state-opacity: (
   count-note: 0.75,
 );

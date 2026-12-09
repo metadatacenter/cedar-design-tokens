@@ -18,9 +18,7 @@
 
 @use 'sass:map';
 
-// ---------------------------------------------------------------------------
 // Typography
-// ---------------------------------------------------------------------------
 
 // Two spellings of one font stack: a CSS value for `font-family` declarations, and the single
 // string Material's typography config takes. Quoting them differently is what makes each emit
@@ -47,9 +45,7 @@ $font-size-artifact-title: clamp(20px, 3cqi, 26px); // the title of a page, an a
 $line-height-heading: 1.25; // every heading and title
 $line-height-tight: 1; // an icon, caret, badge or one-line label whose box is exactly its type size
 
-// ---------------------------------------------------------------------------
 // Palettes
-// ---------------------------------------------------------------------------
 //
 // Material adapters take these maps whole; nothing else reads them, and no step is emitted as a
 // custom property. Components use the colour roles below instead of a palette step.
@@ -122,9 +118,7 @@ $brand-accent: (
   ),
 );
 
-// ---------------------------------------------------------------------------
 // Colour roles
-// ---------------------------------------------------------------------------
 
 // The theme colour: links, icons, focus, selection marks and filled actions. The strong variant is
 // for text that must read as primary on a tinted surface, and for a filled action's hover.
@@ -158,9 +152,7 @@ $status-success-surface: #ecfdf3;
 
 $dialog-backdrop: rgba(0, 0, 0, 0.4);
 
-// ---------------------------------------------------------------------------
 // Controls
-// ---------------------------------------------------------------------------
 //
 // Defaults only. The public host overrides (`--cedar-control-height` and its siblings) have
 // different names, so a default never shadows what an embedder sets. Authoring density points the
@@ -178,9 +170,7 @@ $focus-ring-offset: 2px;
 // height, so it is a `spacing` measurement.
 $row-height-compact: 28px;
 
-// ---------------------------------------------------------------------------
 // Space, shape and elevation
-// ---------------------------------------------------------------------------
 
 // Every padding, margin and gap is a step of this scale.
 $space-1: 4px;
@@ -202,9 +192,7 @@ $icon-size-large: 24px;
 // because its backdrop already separates it from the page.
 $shadow-overlay: 0 4px 18px rgba(0, 0, 0, 0.13);
 
-// ---------------------------------------------------------------------------
 // Motion and layers
-// ---------------------------------------------------------------------------
 
 $motion-duration-fast: 120ms;
 $motion-duration-normal: 200ms;

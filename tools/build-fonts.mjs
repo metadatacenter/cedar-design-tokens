@@ -1,4 +1,5 @@
-// Builds dist/font-faces.js, which registers the embedded CEDAR font faces in a document once.
+// Builds dist/fonts-hosted.css, dist/fonts/*.woff2, and dist/font-faces.{js,d.ts}, which
+// registers the embedded CEDAR font faces in a document once.
 //
 // Browsers register an @font-face only from a document, never from a shadow root. A component that
 // declared the faces as the styles of an unencapsulated Angular component put them into the document

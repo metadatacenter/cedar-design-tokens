@@ -197,7 +197,7 @@ def validate(repo):
                 source['file'] == name and source['anchor'] in found['anchor'] for source in s.get('source', []))]
             if not registered:
                 errors.append(f'{name}:{found["line"]}: unregistered {found["kind"]}')
-            # A menu checked as a dialog, or a summary as a page, passes rules written for something else.
+            # A menu checked as a dialog, or a summary as a menu, passes rules written for something else.
             elif not any(s['contract'] in KINDS[found['kind']] for s in registered):
                 errors.append(f'{name}:{found["line"]}: {found["kind"]} registered under {sorted({s["contract"] for s in registered})}')
     if not data.get('browserHelper'):
