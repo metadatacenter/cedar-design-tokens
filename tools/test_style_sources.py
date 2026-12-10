@@ -99,3 +99,13 @@ class EmbeddedStylesTest(unittest.TestCase):
         tricky = 'a { content: "' + ('\\a' * 5000) + '; color: #123456; }'
         rows = findings('x.css', tricky, 2)
         self.assertEqual(['color'], [r['rule'] for r in rows])
+
+    def test_replace_sync_allows_empty_probe_and_inspects_literals(self):
+        self.assertEqual([], [r for css in sources(Path('x.ts'), "new CSSStyleSheet().replaceSync('');", 4)
+                              for r in findings('x.ts', css, 4)])
+        literal_rows = [r for css in sources(Path('x.ts'), "new CSSStyleSheet().replaceSync('a { color: #123456; }');", 4)
+                        for r in findings('x.ts', css, 4)]
+        self.assertEqual(['color'], [r['rule'] for r in literal_rows])
+        interp_rows = [r for css in sources(Path('x.ts'), 'new CSSStyleSheet().replaceSync(`a { color: ${c}; }`);', 4)
+                       for r in findings('x.ts', css, 4)]
+        self.assertEqual(['dynamic-style'], [r['rule'] for r in interp_rows])

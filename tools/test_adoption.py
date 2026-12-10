@@ -833,6 +833,37 @@ class AdoptionTest(unittest.TestCase):
             rows = [r for r in check.scan_styles(self.repo, 2) if r['rule'] == 'token-override']
             self.assertTrue(rows, source)
 
+    def test_cee_constructable_stylesheet_bridge_is_exact_and_closed_to_other_callers(self):
+        bridge = self.repo / check.CEE_STYLESHEET_BRIDGE
+        bridge.parent.mkdir(parents=True)
+        bridge.write_text('export function tryCreateConstructableStyleSheet(css: string) {\n'
+                          '  const p = new CSSStyleSheet(); p.replaceSync("");\n'
+                          '  const s = new CSSStyleSheet(); s.replaceSync(css); return s;\n}')
+        adopter = self.repo / 'src/app/modules/shared/service/adopted-shared-styles-host.ts'
+        adopter.write_text('import { tryCreateConstructableStyleSheet } from "./adopted-stylesheets";\n'
+                           'export function adopt(css: string) { return tryCreateConstructableStyleSheet(css); }\n')
+        # Rejected unless the repository package matches and callers stay confined to the audited adopters.
+        self.assertTrue(any(r['rule'] == 'dynamic-style' for r in check.scan_styles(self.repo, 4)))
+        (self.repo / 'package.json').write_text('{"name":"cedar-embeddable-editor"}')
+        self.assertEqual([], [r for r in check.scan_styles(self.repo, 4) if r['rule'] == 'dynamic-style'])
+
+        # Any unapproved caller or literal CSS argument revokes the allowance immediately.
+        bystander = self.repo / 'src/app/other.ts'
+        bystander.write_text('import { tryCreateConstructableStyleSheet } from "./modules/shared/service/adopted-stylesheets";\n'
+                             'tryCreateConstructableStyleSheet(raw);\n')
+        self.assertTrue(any(r['rule'] == 'dynamic-style' for r in check.scan_styles(self.repo, 4)))
+        bystander.unlink()
+
+        adopter.write_text('import { tryCreateConstructableStyleSheet } from "./adopted-stylesheets";\n'
+                           'tryCreateConstructableStyleSheet("a { color: red; }");\n')
+        self.assertTrue(any(r['rule'] == 'dynamic-style' for r in check.scan_styles(self.repo, 4)))
+
+        adopter.write_text('import { tryCreateConstructableStyleSheet } from "./adopted-stylesheets";\n'
+                           'export function adopt(css: string) { return tryCreateConstructableStyleSheet(css); }\n')
+        bridge.write_text('export function tryCreateConstructableStyleSheet(css: string) {\n'
+                          '  const s = new CSSStyleSheet(); s.insertRule(css); return s;\n}')
+        self.assertTrue(any(r['rule'] == 'dynamic-style' for r in check.scan_styles(self.repo, 4)))
+
 
 if __name__ == '__main__':
     unittest.main()

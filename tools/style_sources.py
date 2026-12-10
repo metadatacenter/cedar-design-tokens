@@ -219,9 +219,13 @@ def policy_4_script(source, properties):
     # Lit's css tagged templates are stylesheets.
     for match in re.finditer(r'\bcss`((?:\\.|[^`\\])*)`', source):
         yield _at(source, match.start(1)) + re.sub(r'\$\{[^}]*\}', 'uninspectable-binding', match[1])
-    # Constructed stylesheets take text no stylesheet scan sees.
+    # Constructed stylesheets take text no stylesheet scan sees unless the argument is a static literal.
     for match in re.finditer(r'\.(?:replaceSync|insertRule)\s*\(', source):
-        yield _at(source, match.start()) + '{dynamic-style:uninspectable-binding;}'
+        arg = re.match(r'\s*(' + LITERAL + r')\s*\)', source[match.end():]) if match[0].startswith('.replaceSync') else None
+        if arg and not (arg[1].startswith('`') and '${' in arg[1]):
+            yield _at(source, match.start()) + arg[1][1:-1]
+        else:
+            yield _at(source, match.start()) + '{dynamic-style:uninspectable-binding;}'
 
 
 def policy_4_template(source, offset, template):

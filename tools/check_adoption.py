@@ -240,6 +240,46 @@ def is_cetp_adapter(repo, path):
     return (str(path) == 'src/app/cedar-embeddable-term-picker.scss'
             and json.loads((repo / 'package.json').read_text()).get('name') == 'cedar-embeddable-term-picker')
 
+
+CEE_STYLESHEET_BRIDGE = 'src/app/modules/shared/service/adopted-stylesheets.ts'
+CEE_STYLESHEET_ADOPTERS = frozenset({
+    'src/app/modules/shared/directives/shadow-root-styles.directive.ts',
+    'src/app/modules/shared/service/adopted-shared-styles-host.ts',
+})
+
+
+def cee_bridge_allowed(repo, authored, policy):
+    """Whether CEE's single constructable-stylesheet helper adopts only already-scanned stylesheets.
+
+    Only `shadow-root-styles.directive.ts` (build-compiled from SCSS) and
+    `adopted-shared-styles-host.ts` (Angular compiler component styles) may call
+    `tryCreateConstructableStyleSheet`, and the helper itself must hold only its
+    empty feature probe plus that single non-literal `replaceSync` wrapper.
+    """
+    if policy < 4 or package_name(repo) != 'cedar-embeddable-editor':
+        return False
+    bridge = next(((path, source, snippets) for path, source, snippets in authored if str(path) == CEE_STYLESHEET_BRIDGE), None)
+    if bridge is None:
+        return False
+    bridge_path, bridge_source, bridge_snippets = bridge
+    clean_bridge = COMMENT.sub(lambda m: re.sub(r'[^\n]', ' ', m[0]), bridge_source)
+    if re.search(r'\.insertRule\s*\(', clean_bridge) or len(re.findall(r'\.replaceSync\s*\(', clean_bridge)) > 2:
+        return False
+    dynamic_count = sum(1 for snippet in bridge_snippets for r in findings(bridge_path, snippet, policy) if r['rule'] == 'dynamic-style')
+    if dynamic_count != 1:
+        return False
+    for path, source, _ in authored:
+        rel = str(path)
+        if rel == CEE_STYLESHEET_BRIDGE or not rel.endswith(('.ts', '.js', '.mjs', '.tsx', '.jsx')):
+            continue
+        clean = COMMENT.sub(lambda m: re.sub(r'[^\n]', ' ', m[0]), source)
+        if re.search(r'\btryCreateConstructableStyleSheet\b', clean):
+            if rel not in CEE_STYLESHEET_ADOPTERS:
+                return False
+            if re.search(r'\btryCreateConstructableStyleSheet\s*\(\s*[\'"`]', clean):
+                return False
+    return True
+
 def token_names(text):
     source = COMMENT.sub('', text)
     return {name for name, value in re.findall(r'^\$([\w-]+):\s*(.)', source, re.M)
@@ -335,12 +375,16 @@ def scan_styles(repo, policy=1, ref=None):
             for reference in re.findall(r'var\(\s*(--[\w-]+)', value):
                 yield from inspect_alias(reference, prop, visited | {name})
 
+    bridge_ok = cee_bridge_allowed(repo, authored, policy)
     for path, source, snippets in authored:
         yield from spellcheck_findings(path, source)
         if policy < 2 and path.suffix in ('.html', '.ts', '.js', '.mjs'):
             continue
         for snippet in snippets:
-            yield from findings(path, snippet, policy)
+            for row in findings(path, snippet, policy):
+                if bridge_ok and str(path) == CEE_STYLESHEET_BRIDGE and row['rule'] == 'dynamic-style':
+                    continue
+                yield row
             if policy < 2:
                 continue
             for declaration in DECL.finditer(snippet):
