@@ -649,6 +649,26 @@ class AdoptionTest(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(0, check.main(args))
 
+    def test_a_pin_that_predates_an_icon_change_fails_strict(self):
+        tokens, (old,) = self.token_checkout(['space-2'])
+        (tokens / 'icons').mkdir()
+        (tokens / 'icons/manifest.json').write_text('{"add": "plus"}\n')
+        subprocess.run(['git', '-C', str(tokens), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(tokens), '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                        'commit', '-qm', 'icons'], check=True)
+        self.style.write_text('a { padding: var(--cedar-space-2); }')
+        (self.repo / check.BASELINE).write_text(json.dumps({'schema': 1, 'policy': 2, 'findings': {}}))
+        args = ['--root', str(self.root), '--repo', 'consumer', '--strict']
+        with patch.object(check, 'PACKAGE_ROOT', tokens):
+            expected = check.published_version()
+            self.pin('0.1.0-dev.20260101.' + old)
+            self.assertEqual(['icons/manifest.json'], check.report(self.repo, expected)['pinStaleStyles'])
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(1, check.main(args))
+            self.pin(expected)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(0, check.main(args))
+
     def test_reactor_uses_uncommitted_token_source_without_weakening_registry_or_style_checks(self):
         tokens, (head,) = self.token_checkout(['space-2'])
         # No new commit or published version: this is precisely the snapshot edit loop.
@@ -738,6 +758,46 @@ class AdoptionTest(unittest.TestCase):
                     self.assertEqual(0, check.main(['--root', str(self.root), '--strict', '--json']))
             (self.root / 'cedar-openview').rename(self.root / 'moved')
             self.assertIsNone(check.token_readers(self.root))
+
+    def test_unused_spacing_recipes_and_variables_fail_strict(self):
+        tokens = self.root / 'tokens'
+        for path, text in {
+            'scss/_tokens.scss': '$space-1: 4px;\n',
+            'scss/_controls.scss': "@use 'spacing';\n@mixin bar { height: spacing.$internal-only; }\n",
+            'scss/_spacing.scss': (
+                "@use 'tokens';\n"
+                "$used: 12px;\n"
+                "$internal-only: 30px;\n"
+                "$orphan-var: 72px;\n"
+                "$-recipes: (\n"
+                "  used-recipe: (var(--cedar-space-1)),\n"
+                "  orphan-recipe: (var(--cedar-space-1)),\n"
+                ");\n"
+            ),
+        }.items():
+            (tokens / path).parent.mkdir(parents=True, exist_ok=True)
+            (tokens / path).write_text(text)
+        for name in check.REPOS:
+            repo = self.root / name
+            (repo / 'src').mkdir(parents=True, exist_ok=True)
+            subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+            (repo / 'src/style.scss').write_text(
+                "@use '@org.metadatacenter/cedar-design-tokens/spacing' as sp;\n"
+                "a { height: sp.$used; @include sp.apply(padding, used-recipe); }\n"
+                if name == 'cedar-workspace' else ''
+            )
+        with patch.object(check, 'PACKAGE_ROOT', tokens):
+            self.assertEqual((['orphan-recipe'], ['orphan-var']), check.unused_spacing(self.root))
+            clean = {'baseline': True, 'dependencyValid': True, 'pinMissingTokens': [], 'pinUnknown': False,
+                     'staleAllowances': 0, 'findings': []}
+            with patch.object(check, 'report', return_value=clean), patch.object(check, 'upstream_ref', return_value=None), \
+                    patch.object(check, 'published_version', return_value='1.0.0'), \
+                    patch.object(check, 'token_readers', return_value={'space-1': ['a', 'b']}):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(1, check.main(['--root', str(self.root), '--strict', '--json']))
+                report = json.loads(out.getvalue())
+                self.assertEqual(['orphan-recipe'], report['unusedSpacingRecipes'])
+                self.assertEqual(['orphan-var'], report['unusedSpacingVariables'])
 
     def test_a_pin_from_before_the_sources_moved_still_names_its_tokens(self):
         tokens, (head,) = self.token_checkout(['space-2', 'radius'])

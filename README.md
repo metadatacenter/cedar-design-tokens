@@ -158,14 +158,15 @@ authoring tables. Headings use `line-height-heading` instead.
 Sass recipes are opt-in: consumers choose selectors and retain behavior and layout
 constraints. Import each module through the package export, as in the token example.
 
-| Export                                      | Provides                                                                                                                                                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`patterns`](scss/_patterns.scss)           | Titles, menus, filter popovers, dialogs, forms, tabs, breadcrumbs, resource cards, validation summaries, read-only specifications, notices, tooltips, drag placeholders and selected and invalid outlines |
-| [`controls`](scss/_controls.scss)           | Focus, action/input states, plain actions, filter chips, choice rows and native control indicators                                                                                                        |
-| [`authoring`](scss/_authoring.scss)         | Compact controls/tables, labels, entry rows and settings-dialog structure                                                                                                                                 |
-| [`spacing`](scss/_spacing.scss)             | Named measurements and derived insets, e.g. `spacing.apply(padding, compact-row)`                                                                                                                         |
-| [`motion`](scss/_motion.scss)               | `reduced-motion`; also available as `motion.css`                                                                                                                                                          |
-| [`icon-contract`](scss/_icon-contract.scss) | Shared icon foreground and state rules; also available as `icon-contract.css`                                                                                                                             |
+| Export                                      | Provides                                                                                                                                                                                                              |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`patterns`](scss/_patterns.scss)           | Titles, menus, filter popovers, dialogs, forms, tabs, breadcrumbs, resource cards, validation summaries, read-only specifications, notices, tooltips, scrollbars, drag placeholders and selected and invalid outlines |
+| [`controls`](scss/_controls.scss)           | Focus, action/input states, plain actions, filter chips, choice rows and native control indicators                                                                                                                    |
+| [`authoring`](scss/_authoring.scss)         | Compact controls/tables, labels, entry rows and settings-dialog structure                                                                                                                                             |
+| [`spacing`](scss/_spacing.scss)             | Named measurements and derived insets, e.g. `spacing.apply(padding, compact-row)`                                                                                                                                     |
+| [`base`](scss/_base.scss)                   | Document resets (`no-monospace`, `medium-emphasis`, `no-textarea-resize`, `document`); also available as `base.css`                                                                                                   |
+| [`motion`](scss/_motion.scss)               | `reduced-motion`; also available as `motion.css`                                                                                                                                                                      |
+| [`icon-contract`](scss/_icon-contract.scss) | Shared icon foreground, state and Material icon geometry rules; also available as `icon-contract.css`                                                                                                                 |
 
 Plain CSS exports include `notice.css`, `tooltip.css`, `secondary-action.css`,
 `save-state.css`, `validation-summary.css` and `native-choices.css`. Their class
@@ -275,9 +276,10 @@ Local `cedarcli build frontends` and `cedarcli test frontends` apply the same st
 against the current token source for consumers in their build graph. An unpublished token can
 therefore be used immediately, without a registry pin update. The report keeps registry findings
 visible, while standalone checks and CI still validate the pinned package. That validation
-includes the pin's age: `--strict` fails a registry pin that lags the token checkout when `scss/` or
-`css/` changed after the commit it names, because the pinned package then compiles different styles
-from the ones local builds use, although every token keeps its name. Vendored copies retain
+includes the pin's age: `--strict` fails a registry pin that lags the token checkout when `scss/`,
+`css/`, `icons/` or the font/icon build scripts changed after the commit it names, because the pinned
+package then compiles different styles or assets from the ones local builds use, although every token
+keeps its name. Vendored copies retain
 their byte checks. The reactor subsequently builds and verifies the actual selected packages.
 A matching source pin does not prove a current local build. `--runtime` adds a
 read-only comparison with the selected reactor's source fingerprints and artifact

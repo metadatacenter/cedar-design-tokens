@@ -94,6 +94,17 @@
   border-radius: var(--cedar-radius);
   box-shadow: var(--cedar-shadow-overlay);
   padding: var(--cedar-space-1);
+  // Material's menu panel and item labels read these properties; other menus ignore them.
+  --mat-menu-container-color: var(--cedar-surface-raised);
+  --mat-menu-container-shape: var(--cedar-radius);
+  --mat-menu-container-elevation-shadow: var(--cedar-shadow-overlay);
+  --mat-menu-item-label-text-color: var(--cedar-color-primary);
+  --mat-menu-item-label-text-font: var(--cedar-font-family);
+  --mat-menu-item-label-text-size: var(--cedar-font-size);
+  --mat-menu-item-label-text-weight: var(--cedar-font-weight-regular);
+  --mat-menu-item-label-text-line-height: var(--cedar-control-line-height-default);
+  --mat-menu-item-label-text-tracking: normal;
+  --mat-menu-item-icon-color: var(--cedar-color-primary);
 }
 
 @mixin menu-item {
@@ -407,10 +418,10 @@
 // The box keeps the outlined control's geometry, so a read-only value sits where its editable
 // counterpart's text does: 6px above and below a 21px line inside a 36px box, 14px from the outline.
 $specification-padding-block: 6px;
-$specification-padding-inline: 14px;
+$-specification-padding-inline: 14px;
 @mixin specification-box(
   $padding-block: var(--cedar-specification-padding-block, #{$specification-padding-block}),
-  $padding-end: var(--cedar-specification-padding-inline, #{$specification-padding-inline})
+  $padding-end: var(--cedar-specification-padding-inline, #{$-specification-padding-inline})
 ) {
   display: flex;
   flex-wrap: wrap;
@@ -419,7 +430,7 @@ $specification-padding-inline: 14px;
   width: 100%;
   min-height: var(--cedar-control-height, var(--cedar-control-height-default, #{tokens.$control-height-default}));
   padding: $padding-block $padding-end $padding-block
-    var(--cedar-specification-padding-inline, #{$specification-padding-inline});
+    var(--cedar-specification-padding-inline, #{$-specification-padding-inline});
   border: 1px solid var(--cedar-control-border, var(--cedar-control-border-default, #{tokens.$control-border-default}));
   border-radius: var(--cedar-control-radius, var(--cedar-radius, #{tokens.$radius}));
   overflow-wrap: anywhere;
@@ -607,5 +618,59 @@ $-save-state-dot-size: 8px;
     background: var(--cedar-status-#{$tone}-surface);
   } @else {
     @error 'Notice tone must be info, error, warning or success; got #{$tone}.';
+  }
+}
+
+// A box that scrolls, and shows a persistent track in browsers that otherwise draw hidden overlay
+// scrollbars. Setting `scrollbar-width` or `scrollbar-color` disables `::-webkit-scrollbar` in
+// Chromium 121+, so the standard properties stay behind `@supports not selector(::-webkit-scrollbar)`.
+// `compact` draws a narrow subtle track; `inset` keeps a wider hit area with a transparent inset thumb.
+$-scrollbar-inset-width: 11px;
+$-scrollbar-inset-border: 3px;
+
+@mixin scrollbar($style: compact) {
+  @if $style == compact {
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--cedar-border-rule) var(--cedar-surface-subtle);
+    }
+    &::-webkit-scrollbar {
+      width: spacing.$designer-scrollbar-width;
+      height: spacing.$designer-scrollbar-width;
+    }
+    &::-webkit-scrollbar-track {
+      background: var(--cedar-surface-subtle);
+      border-radius: var(--cedar-radius);
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--cedar-border-rule);
+      border-radius: var(--cedar-radius);
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background: var(--cedar-text-muted);
+    }
+  } @else if $style == inset {
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--cedar-border-rule) transparent;
+    }
+    &::-webkit-scrollbar {
+      width: $-scrollbar-inset-width;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--cedar-border-rule);
+      background-clip: content-box;
+      border: $-scrollbar-inset-border solid transparent;
+      border-radius: var(--cedar-radius);
+    }
+    &:hover::-webkit-scrollbar-thumb {
+      background: var(--cedar-text-muted);
+      background-clip: content-box;
+    }
+  } @else {
+    @error 'Scrollbar style must be compact or inset; got #{$style}.';
   }
 }

@@ -337,6 +337,45 @@ test('a Material menu item takes the shared inline inset whichever stylesheet co
   assert.match(css, /padding: var\(--cedar-space-2\) var\(--cedar-space-3\)/);
 });
 
+test('a Material menu surface carries shared menu panel and item typography tokens', () => {
+  const css = patterns('.menu { @include patterns.menu-surface; }');
+  for (const prop of [
+    '--mat-menu-container-color: var(--cedar-surface-raised)',
+    '--mat-menu-container-shape: var(--cedar-radius)',
+    '--mat-menu-container-elevation-shadow: var(--cedar-shadow-overlay)',
+    '--mat-menu-item-label-text-color: var(--cedar-color-primary)',
+    '--mat-menu-item-label-text-font: var(--cedar-font-family)',
+    '--mat-menu-item-label-text-size: var(--cedar-font-size)',
+    '--mat-menu-item-label-text-weight: var(--cedar-font-weight-regular)',
+    '--mat-menu-item-label-text-line-height: var(--cedar-control-line-height-default)',
+    '--mat-menu-item-label-text-tracking: normal',
+    '--mat-menu-item-icon-color: var(--cedar-color-primary)',
+  ]) {
+    assert.ok(css.includes(prop), `missing ${prop}`);
+  }
+});
+
+test('scrollbar recipe guards standard properties so Chromium keeps custom webkit tracks and rejects unknown styles', () => {
+  const compact = patterns('.scroll { @include patterns.scrollbar($style: compact); }');
+  assert.match(compact, /@supports not selector\(::-webkit-scrollbar\)\s*\{[^}]*scrollbar-width: thin/);
+  assert.match(compact, /\.scroll::-webkit-scrollbar\s*\{[^}]*width: 6px;[^}]*height: 6px/);
+  assert.match(compact, /\.scroll::-webkit-scrollbar-thumb:hover\s*\{[^}]*background: var\(--cedar-text-muted\)/);
+
+  const inset = patterns('.scroll { @include patterns.scrollbar($style: inset); }');
+  assert.match(
+    inset,
+    /@supports not selector\(::-webkit-scrollbar\)\s*\{[^}]*scrollbar-color: var\(--cedar-border-rule\) transparent/,
+  );
+  assert.match(inset, /\.scroll::-webkit-scrollbar\s*\{[^}]*width: 11px/);
+  assert.match(
+    inset,
+    /\.scroll::-webkit-scrollbar-thumb\s*\{[^}]*background-clip: content-box;[^}]*border: 3px solid transparent/,
+  );
+  assert.match(inset, /\.scroll:hover::-webkit-scrollbar-thumb\s*\{[^}]*background: var\(--cedar-text-muted\)/);
+
+  assert.throws(() => patterns('.scroll { @include patterns.scrollbar($style: wide); }'));
+});
+
 test('only the open tab takes the theme colour; a hovered tab darkens over a rule-coloured line', () => {
   const css = sass.compileString(`@use 'patterns'; .tab { @include patterns.tab; }`, { loadPaths: ['scss'] }).css;
   const rule = (selector) => {

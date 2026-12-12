@@ -61,6 +61,10 @@
     "./spacing": {
       "sass": "./scss/_spacing.scss"
     },
+    "./base": {
+      "sass": "./scss/_base.scss"
+    },
+    "./base.css": "./dist/base.css",
     "./save-state.css": "./dist/save-state.css",
     "./tooltip.css": "./dist/tooltip.css",
     "./notice.css": "./dist/notice.css",
@@ -85,6 +89,7 @@
     "dist/native-choices.css",
     "dist/focus.css",
     "dist/icon-contract.css",
+    "dist/base.css",
     "dist/save-state.css",
     "dist/tooltip.css",
     "dist/notice.css",

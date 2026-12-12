@@ -566,6 +566,43 @@ def token_readers(root):
     return readers
 
 
+def unused_spacing(root):
+    """Spacing recipes and public spacing variables no consumer or sibling package module reads;
+    (None, None) unless every consumer is checked out."""
+    if not all((root / name).exists() for name in REPOS):
+        return None, None
+    recipes = Recipes()
+    used_recipes, used_vars = set(), set()
+    # A public spacing variable or recipe read by another package module stays public.
+    for mod, text in recipes.modules.items():
+        if mod == 'spacing':
+            continue
+        aliases = {Path(t).name.lstrip('_'): Path(t).name.lstrip('_')
+                   for t in re.findall(r"@use\s+['\"](?!sass:)([^'\"]+)['\"]", text)}
+        aliases.update({a: Path(t).name.lstrip('_')
+                        for t, a in re.findall(r"@use\s+['\"](?!sass:)([^'\"]+)['\"]\s+as\s+([\w-]+)", text)})
+        for alias, recipe in SPACING_APPLY.findall(text):
+            if aliases.get(alias) == 'spacing':
+                used_recipes.add(recipe)
+        for alias, var in re.findall(r'\b([\w-]+)\.\$([\w-]+)', text):
+            if aliases.get(alias) == 'spacing':
+                used_vars.add(var)
+    for name in REPOS:
+        repo = root / name
+        for path in source_files(repo, LATEST_POLICY):
+            text = COMMENT.sub('', (repo / path).read_text())
+            aliases = {alias or module: module for module, alias in PACKAGE_USE.findall(text)}
+            for alias, recipe in SPACING_APPLY.findall(text):
+                if aliases.get(alias) == 'spacing':
+                    used_recipes.add(recipe)
+            for alias, var in re.findall(r'\b([\w-]+)\.\$([\w-]+)', text):
+                if aliases.get(alias) == 'spacing':
+                    used_vars.add(var)
+    dead_recipes = sorted(set(recipes.spacing) - used_recipes)
+    dead_vars = sorted({name for mod, name in recipes.variables if mod == 'spacing'} - used_vars)
+    return dead_recipes, dead_vars
+
+
 def upgrade_policy(repo):
     """Move a baseline to the next policy, recording only debt already committed at HEAD, never working edits."""
     baseline, exists = read_baseline(repo)
@@ -642,9 +679,9 @@ def pinned_tokens(pin):
     return match[1], None
 
 
-# The package sources a consumer compiles. A change to one alters the CSS a build makes from the
-# package even when every token keeps its name: a value can change, or a map entry a mixin reads.
-STYLE_SOURCES = ('scss', 'css')
+# The package sources a consumer compiles or embeds. A change to one alters the CSS, icons or
+# fonts a build makes from the package even when every token keeps its name.
+STYLE_SOURCES = ('scss', 'css', 'icons', 'tools/build-fonts.mjs', 'tools/build-icons.mjs')
 
 
 def pinned_style_changes(pin_commit):
@@ -845,7 +882,9 @@ def main(argv=None):
     readers = token_readers(args.root) if not args.repo else None
     unused = [token for token, names in readers.items() if not names] if readers is not None else None
     single = {token: names[0] for token, names in readers.items() if len(names) == 1} if readers is not None else None
-    output = {'schema': 1, 'reports': reports, 'errors': errors, 'unusedTokens': unused, 'singleReaderTokens': single}
+    dead_recipes, dead_vars = unused_spacing(args.root) if not args.repo else (None, None)
+    output = {'schema': 1, 'reports': reports, 'errors': errors, 'unusedTokens': unused, 'singleReaderTokens': single,
+              'unusedSpacingRecipes': dead_recipes, 'unusedSpacingVariables': dead_vars}
     if args.json:
         print(json.dumps(output, indent=2))
     else:
@@ -895,9 +934,13 @@ def main(argv=None):
         if single:
             print(f"Shared tokens with one reader ({len(single)}): "
                   f"{', '.join(f'{token} ({name})' for token, name in single.items())}; move each value into its reader")
+        if dead_recipes:
+            print(f"Unused spacing recipes ({len(dead_recipes)}): {', '.join(dead_recipes)}; adopt or remove them")
+        if dead_vars:
+            print(f"Unused spacing variables ({len(dead_vars)}): {', '.join(dead_vars)}; adopt, privatize or remove them")
         for error in errors:
             print(error, file=sys.stderr)
-    return 2 if errors else int(args.strict and (bool(unused) or bool(single) or any(
+    return 2 if errors else int(args.strict and (bool(unused) or bool(single) or bool(dead_recipes) or bool(dead_vars) or any(
         not r['baseline'] or dependency_failed(r) or r['staleAllowances']
         or any(f['status'] == 'new' and f['severity'] == 'gate' for f in r['findings']) for r in reports)))
 

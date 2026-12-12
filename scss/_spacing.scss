@@ -46,9 +46,7 @@ $card-meta-line-height: tokens.$font-size;
 $designer-overview-width: 224px;
 $designer-library-width: 288px;
 $designer-library-rail-width: 48px;
-// Designer: the name and build beside the CEDAR mark in the header.
-$designer-identity-width: 72px;
-// Two unclipped text lines and their compact gap remain inside the mark.
+// Designer: two unclipped text lines and their compact gap remain inside the mark.
 $designer-identity-line-height: math.div($brand-mark-size - tokens.$space-1, 2);
 // Designer: the chevron that collapses an element in the outline, smaller than a small icon.
 $designer-outline-chevron-size: 12px;
@@ -165,9 +163,6 @@ $-recipes: (
     calc(var(--cedar-space-1) * 0.75) calc(var(--cedar-space-2) * 3.75) calc(var(--cedar-space-1) * 0.75)
       calc(var(--cedar-space-2) * 1.25),
   ),
-  element-header: (
-    calc(var(--cedar-space-3) / 2) var(--cedar-space-4),
-  ),
   nested-heading-alignment: (calc(var(--element-child-inset) / 2)),
   element-toggle-reserve: (calc(var(--cedar-space-3) + var(--cedar-space-6))),
   control-inset: (calc(var(--cedar-space-3) / 2)),
@@ -180,9 +175,6 @@ $-recipes: (
   ),
   compact-break: (
     calc(var(--cedar-space-1) / 2) 0 var(--cedar-space-1),
-  ),
-  compact-footer: (
-    var(--cedar-space-2) 0 calc(var(--cedar-space-1) / 2),
   ),
   inline-mark: (
     0 calc(var(--cedar-space-1) / 2),
@@ -212,7 +204,6 @@ $-recipes: (
   select-clearance: (
     var(--cedar-space-3) calc(2 * var(--cedar-space-3) + var(--cedar-icon-size-small)),
   ),
-  page-footer: (calc(2 * var(--cedar-space-6))),
   // Keeps a default control's height clear, for a control drawn over the padded box.
   control-reserve: (var(--cedar-control-height-default)),
 );

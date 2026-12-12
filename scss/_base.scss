@@ -1,0 +1,44 @@
+// Shared document resets. CEDAR embeds regular and medium Roboto with no monospace or bold face,
+// and forbids manual textarea resizing (Workspace's Info description opts back in through
+// `patterns.info-description-resize`). Opt-in: nothing emits until included or imported.
+@use 'tokens';
+
+// Code and preformatted text stay in the shared font stack rather than the browser's monospace.
+@mixin no-monospace {
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: inherit;
+  }
+}
+
+// Headings, table headers and emphasis take the embedded medium weight so the browser never
+// synthesizes a bold face. Components that render authored rich text skip or scope this.
+@mixin medium-emphasis {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  th,
+  strong,
+  b {
+    font-weight: var(--cedar-font-weight-medium, #{tokens.$font-weight-medium});
+  }
+}
+
+// Manual textarea resizing is forbidden across CEDAR; automatic content sizing remains available.
+@mixin no-textarea-resize {
+  textarea,
+  textarea.mat-mdc-input-element {
+    resize: none;
+  }
+}
+
+@mixin document {
+  @include no-monospace;
+  @include medium-emphasis;
+  @include no-textarea-resize;
+}

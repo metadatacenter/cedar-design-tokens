@@ -1,0 +1,4 @@
+@use '../scss/base';
+
+// Plain-CSS roots import this once; Sass roots include `base.document` (or its parts) instead.
+@include base.document;

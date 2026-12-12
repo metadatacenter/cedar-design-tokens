@@ -37,6 +37,8 @@ jobs:
           import json, sys
           report = json.load(open('adoption.json'))
           unused, single = report['unusedTokens'], report['singleReaderTokens']
+          dead_recipes = report.get('unusedSpacingRecipes')
+          dead_vars = report.get('unusedSpacingVariables')
           if unused is None:
               sys.exit('Not every consumer was checked out')
           problems = []
@@ -45,9 +47,13 @@ jobs:
           if single:
               problems.append('Shared tokens with one reader: ' + ', '.join(f'{t} ({r})' for t, r in single.items())
                               + '; move each value into its reader')
+          if dead_recipes:
+              problems.append('Unused spacing recipes: ' + ', '.join(dead_recipes) + '; adopt or remove them')
+          if dead_vars:
+              problems.append('Unused spacing variables: ' + ', '.join(dead_vars) + '; adopt, privatize or remove them')
           if problems:
               sys.exit('\n'.join(problems))
-          print('Every shared token has at least two readers')
+          print('Every shared token has at least two readers and all spacing exports are used')
           PY
       - uses: actions/upload-artifact@v4
         if: always()

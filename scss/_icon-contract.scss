@@ -47,4 +47,19 @@
   [data-cedar-icon-tone='primary'] {
     --cedar-icon-color: var(--cedar-color-primary, #{tokens.$color-primary});
   }
+
+  // Shared SVG geometry for Angular Material hosts wrapping registry icons; other hosts ignore it.
+  mat-icon.cedar-icon {
+    width: var(--cedar-icon-size-default, #{tokens.$icon-size-default});
+    height: var(--cedar-icon-size-default, #{tokens.$icon-size-default});
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  mat-icon.cedar-icon > svg {
+    display: block;
+  }
 }
