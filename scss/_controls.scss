@@ -210,7 +210,10 @@ $-chevron-inset: 3px;
     appearance: none;
     width: var(--cedar-icon-size-small, #{tokens.$icon-size-small});
     height: var(--cedar-icon-size-small, #{tokens.$icon-size-small});
-    margin: 0;
+    // WebKit can align the cancel button to the top of a taller search field.
+    // Keep the native click target and centre it in the field's decoration box.
+    margin: auto 0;
+    align-self: center;
     background: var(--cedar-icon-color, var(--cedar-color-primary, #{tokens.$color-primary}));
     -webkit-mask: $mask;
     mask: $mask;

@@ -41,6 +41,13 @@ and is never saved to the artifact or preferences.
 prose exceptions. CEDAR validation remains unchanged; local opt-ins and missing
 declarations fail adoption checks.
 
+**Search and lookup.** Search boxes, filters and lookup controls use
+`autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"` and
+`writingsuggestions="false"` alongside `spellcheck="false"`. Apply these to the
+actual input, including inputs rendered by a component. Keep application results,
+keyboard navigation and `aria-autocomplete` intact. These settings ask the browser
+to suppress its own suggestions. They do not control system-wide input services.
+
 **Card navigation.** When an authoring card owns focus, unmodified Up/Down moves
 focus and selection to the previous/next visible card and scrolls its header into
 view. Clicking non-interactive card chrome focuses it. Cards have accessible names
