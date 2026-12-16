@@ -77,3 +77,18 @@ test('moving within an application and leaving it have distinct icons', () => {
   assert.equal(manifest['go-to'], 'arrow-right');
   assert.notEqual(getIcon('go-to').body, getIcon('external').body);
 });
+
+test('duration uses the stopwatch icon, duration alias and standard 16/20/24 sizing', () => {
+  assert.equal(manifest['field-duration'], 'timer');
+  assert.equal(aliases.duration, 'field-duration');
+  assert.equal(getIcon('field-duration').source, 'timer');
+  assert.deepEqual(getIcon('duration'), getIcon('field-duration'));
+  assert.equal(iconSvg('duration'), iconSvg('field-duration'));
+  assert.notEqual(getIcon('field-duration').body, getIcon('field-time').body);
+  assert.notEqual(getIcon('field-duration').body, getIcon('waiting').body);
+  assert.deepEqual([iconStyle.small, iconStyle.default, iconStyle.large], [16, 20, 24]);
+  const svg = iconSvg('field-duration');
+  assert.ok(svg.includes('viewBox="0 0 24 24"'));
+  assert.ok(svg.includes('width="20" height="20"'));
+  assert.ok(svg.includes('data-cedar-icon="field-duration"'));
+});

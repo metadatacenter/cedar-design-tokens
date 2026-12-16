@@ -16,6 +16,7 @@
   "checkboxes": "field-checkbox",
   "date": "field-date",
   "time": "field-time",
+  "duration": "field-duration",
   "email": "field-email",
   "link": "field-link",
   "phone": "field-phone",
