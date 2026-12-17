@@ -92,3 +92,11 @@ test('duration uses the stopwatch icon, duration alias and standard 16/20/24 siz
   assert.ok(svg.includes('width="20" height="20"'));
   assert.ok(svg.includes('data-cedar-icon="field-duration"'));
 });
+
+test('Boolean uses the shared Toggle left glyph and stays distinct from Checkbox and Radio', () => {
+  assert.equal(manifest['field-boolean'], 'toggle-left');
+  assert.equal(aliases.boolean, 'field-boolean');
+  assert.equal(getIcon('boolean').source, 'toggle-left');
+  assert.equal(iconSvg('boolean'), iconSvg('field-boolean'));
+  for (const name of ['field-checkbox', 'field-radio']) assert.notEqual(getIcon('boolean').body, getIcon(name).body);
+});

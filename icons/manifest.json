@@ -49,6 +49,7 @@
   "field-multi-list": "list-checks",
   "field-date": "calendar-days",
   "field-time": "clock",
+  "field-boolean": "toggle-left",
   "field-duration": "timer",
   "field-email": "mail",
   "field-link": "link",
