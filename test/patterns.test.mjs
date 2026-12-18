@@ -12,6 +12,8 @@ const names = [
   'validation-summary',
   'artifact-title',
   'dialog-surface',
+  'dialog-placement',
+  'dialog-overlay',
   'dialog-actions',
   'menu-icon',
   'menu-text',
@@ -160,6 +162,23 @@ test('dialog content can own padding while retaining the shared surface', () => 
       loadPaths: ['scss'],
     }).css;
   assert.equal(compile('($padding: 0)'), compile('').replace('padding: var(--cedar-space-6);', 'padding: 0;'));
+});
+
+test('dialog placement and overlay anchor modals near the top of the viewport and compile dialog.css', () => {
+  const placement = sass.compileString(`@use 'patterns'; dialog { @include patterns.dialog-placement; }`, {
+    loadPaths: ['scss'],
+  }).css;
+  assert.match(placement, /margin-block: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) auto;/);
+  assert.match(placement, /margin-inline: auto;/);
+  assert.match(placement, /max-height: calc\(100dvh - 2 \* clamp\(var\(--cedar-space-2\), 5dvh, 40px\)\);/);
+  const overlay = sass.compileString(`@use 'patterns'; .backdrop { @include patterns.dialog-overlay; }`, {
+    loadPaths: ['scss'],
+  }).css;
+  assert.match(overlay, /align-items: flex-start;/);
+  assert.match(overlay, /padding: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) var\(--cedar-space-4\);/);
+  const plain = readFileSync('dist/dialog.css', 'utf8');
+  assert.match(plain, /margin-block: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) auto;/);
+  assert.match(plain, /background: var\(--cedar-dialog-backdrop\);/);
 });
 
 for (const name of ['specification-box', 'specification-separator', 'specification-link']) {

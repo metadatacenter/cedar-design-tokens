@@ -54,6 +54,10 @@
   }
 }
 
+// Modal dialogs sit near the top of the viewport rather than dropping to the midpoint of tall
+// windows, tightening on short screens so content stays reachable and scrolls within the dialog.
+$dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
+
 @mixin dialog-surface($padding: var(--cedar-space-6)) {
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
@@ -63,6 +67,33 @@
   box-shadow: var(--cedar-shadow-overlay);
   &::backdrop {
     background: var(--cedar-dialog-backdrop);
+  }
+}
+
+// Top-anchored placement for native modal <dialog> elements opened with showModal().
+@mixin dialog-placement {
+  margin-block: #{$dialog-top-offset} auto;
+  margin-inline: auto;
+  max-height: calc(100dvh - 2 * #{$dialog-top-offset});
+  @media (max-width: 600px) {
+    margin-block: var(--cedar-space-2) auto;
+    max-height: calc(100dvh - 2 * var(--cedar-space-2));
+  }
+}
+
+// Top-anchored modal backdrop for custom role="dialog" overlays that manage their own scrim.
+@mixin dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--cedar-layer-modal);
+  background: var(--cedar-dialog-backdrop);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: #{$dialog-top-offset} var(--cedar-space-4);
+  @media (max-width: 600px) {
+    padding: var(--cedar-space-2);
   }
 }
 

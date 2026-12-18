@@ -69,6 +69,7 @@
     "./tooltip.css": "./dist/tooltip.css",
     "./notice.css": "./dist/notice.css",
     "./secondary-action.css": "./dist/secondary-action.css",
+    "./dialog.css": "./dist/dialog.css",
     "./monitoring": {
       "sass": "./scss/_monitoring.scss"
     }
@@ -94,6 +95,7 @@
     "dist/tooltip.css",
     "dist/notice.css",
     "dist/secondary-action.css",
+    "dist/dialog.css",
     "dist/fonts.css",
     "dist/fonts-hosted.css",
     "dist/fonts/",

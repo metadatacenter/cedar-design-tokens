@@ -1,0 +1,8 @@
+@use '../scss/patterns';
+
+// The modal dialog surface and placement for a host written in plain CSS; a Sass host includes
+// the recipes itself.
+dialog {
+  @include patterns.dialog-surface;
+  @include patterns.dialog-placement;
+}

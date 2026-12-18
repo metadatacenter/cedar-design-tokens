@@ -169,7 +169,7 @@ constraints. Import each module through the package export, as in the token exam
 | [`icon-contract`](scss/_icon-contract.scss) | Shared icon foreground, state and Material icon geometry rules; also available as `icon-contract.css`                                                                                                                 |
 
 Plain CSS exports include `notice.css`, `tooltip.css`, `secondary-action.css`,
-`save-state.css`, `validation-summary.css` and `native-choices.css`. Their class
+`dialog.css`, `save-state.css`, `validation-summary.css` and `native-choices.css`. Their class
 names are defined in the corresponding [`css/`](css/) sources. Load
 `custom-properties.css` alongside them.
 
