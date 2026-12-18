@@ -18,7 +18,7 @@ PACKAGE = '@org.metadatacenter/cedar-design-tokens'
 # The applications and components that share the tokens' focus ring. The legacy Template Editor
 # keeps Bootstrap's own.
 CONSUMERS = ('cedar-workspace', 'cedar-embeddable-designer', 'cedar-embeddable-editor', 'cedar-template-designer',
-             'cedar-openview', 'cedar-embeddable-term-picker', 'cedar-monitoring', 'cedar-bridging')
+             'cedar-openview', 'cedar-embeddable-value-constraint-designer', 'cedar-monitoring', 'cedar-bridging')
 # A consumer that is neither an Angular application nor a shadow-rooted component names its root.
 STATIC_ROOTS = {'cedar-template-designer': ('app/styles/host.css',)}
 # A consumer without npm vendors the compiled stylesheets beside this manifest, and each page that

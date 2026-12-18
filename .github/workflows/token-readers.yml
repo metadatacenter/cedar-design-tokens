@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
       - name: Check out every consumer
         run: |
-          for repo in cedar-embeddable-editor cedar-embeddable-designer cedar-embeddable-term-picker \
+          for repo in cedar-embeddable-editor cedar-embeddable-designer cedar-embeddable-value-constraint-designer \
               cedar-workspace cedar-openview cedar-monitoring cedar-bridging cedar-template-designer; do
             git clone --quiet --branch develop "https://github.com/metadatacenter/$repo.git" "$repo"
           done

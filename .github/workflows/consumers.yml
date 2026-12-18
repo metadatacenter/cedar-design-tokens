@@ -55,7 +55,7 @@ jobs:
           - repo: cedar-embeddable-designer
             directory: .
             command: npm test && npm run dist && npm run test:visual
-          - repo: cedar-embeddable-term-picker
+          - repo: cedar-embeddable-value-constraint-designer
             directory: .
             command: npm test && npm run dist && npm run test:visual
           - repo: cedar-workspace

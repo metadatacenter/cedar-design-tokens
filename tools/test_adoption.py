@@ -443,7 +443,7 @@ class AdoptionTest(unittest.TestCase):
         adapter.write_text(bridge)
         self.assertTrue(any(r['rule'] == 'token-override' for r in check.scan_styles(self.repo, 2)))
         self.assertTrue(any(r['rule'] == 'unknown-variable' for r in check.scan_styles(self.repo, 2)))
-        (self.repo / 'package.json').write_text('{"name":"cedar-embeddable-term-picker"}')
+        (self.repo / 'package.json').write_text('{"name":"cedar-embeddable-value-constraint-designer"}')
         # The picker renders into its own shadow root, which must carry the shared focus ring.
         (self.repo / 'src/app/cedar-embeddable-term-picker.ts').write_text(
             "@Component({ styleUrl: './focus.scss', encapsulation: ViewEncapsulation.ShadowDom })")

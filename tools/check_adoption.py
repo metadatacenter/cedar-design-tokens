@@ -20,7 +20,7 @@ from check_accessibility_exceptions import findings as accessibility_findings
 PACKAGE = '@org.metadatacenter/cedar-design-tokens'
 BASELINE = '.design-tokens-baseline.json'
 REPOS = ('cedar-embeddable-editor', 'cedar-embeddable-designer',
-         'cedar-embeddable-term-picker', 'cedar-workspace', 'cedar-openview',
+         'cedar-embeddable-value-constraint-designer', 'cedar-workspace', 'cedar-openview',
          'cedar-monitoring', 'cedar-bridging', 'cedar-template-designer',
          'mcp/cedar-cee-mcp')
 # A consumer without npm vendors the package's compiled stylesheets beside this manifest, which
@@ -238,7 +238,8 @@ CETP_PUBLIC = {'--cetp-' + host for host in CETP_ROLES.values()} - {'--cetp-font
 def is_cetp_adapter(repo, path):
     """Whether this is the term picker's own stylesheet, the one file the bridge may live in."""
     return (str(path) == 'src/app/cedar-embeddable-term-picker.scss'
-            and json.loads((repo / 'package.json').read_text()).get('name') == 'cedar-embeddable-term-picker')
+            and json.loads((repo / 'package.json').read_text()).get('name')
+            in ('cedar-embeddable-value-constraint-designer', 'cedar-embeddable-term-picker'))
 
 
 CEE_STYLESHEET_BRIDGE = 'src/app/modules/shared/service/adopted-stylesheets.ts'
