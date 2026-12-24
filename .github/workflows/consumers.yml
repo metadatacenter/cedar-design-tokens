@@ -100,6 +100,12 @@ jobs:
           repository: metadatacenter/${{ matrix.repo }}
           ref: develop
           path: consumer
+      # Template Designer's browser suite checks the documents it writes with CEDAR's Java
+      # validation library, whose classes need Java 21. The runner's default is older.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
       - uses: actions/setup-node@v4
         with:
           node-version: 24.24.0
