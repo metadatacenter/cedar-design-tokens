@@ -109,7 +109,7 @@ $-recipes: (
   control-icon-inset: (calc((var(--_cedar-height) - #{tokens.$icon-size-large}) / 2)),
   // CEE's read-only suffix action, before a compact/authoring host overrides its box.
   default-control-icon-inset: (math.div(tokens.$control-height-default - tokens.$icon-size-large, 2)),
-  // CETP's hierarchy retains its existing rem-based indentation. The component supplies depth,
+  // The term picker's hierarchy retains its existing rem-based indentation. The component supplies depth,
   // not a computed padding; root font size and arbitrarily deep trees remain supported.
   term-picker-tree-inset: (calc(var(--_cetp-tree-depth, 0) * 0.9rem)),
   outlined-content-inset: (calc(var(--_cedar-padding) - 1px)),

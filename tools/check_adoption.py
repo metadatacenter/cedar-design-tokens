@@ -239,7 +239,7 @@ def is_cetp_adapter(repo, path):
     """Whether this is the term picker's own stylesheet, the one file the bridge may live in."""
     return (str(path) == 'src/app/cedar-embeddable-term-picker.scss'
             and json.loads((repo / 'package.json').read_text()).get('name')
-            in ('cedar-embeddable-value-constraint-designer', 'cedar-embeddable-term-picker'))
+            == 'cedar-embeddable-value-constraint-designer')
 
 
 CEE_STYLESHEET_BRIDGE = 'src/app/modules/shared/service/adopted-stylesheets.ts'

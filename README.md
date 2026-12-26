@@ -181,7 +181,7 @@ changing its dimensions. `patterns.selected-outline($style: dashed)` marks a
 possible selection, such as a drop destination, with the same inset as a selected row.
 
 The opt-in `patterns.selection-tint($primary)` function derives a selected surface
-from 12% of the host primary over the raised white surface. It preserves CETP's
+from 12% of the host primary over the raised white surface. It preserves the term picker's
 existing tint, which is close to but not exactly the fixed `surface-selected`.
 `search-match-tint`, `action-hover-tint` and `term-picker-release-panel-tint` own
 separate meanings and currently retain the same blend. They are independent

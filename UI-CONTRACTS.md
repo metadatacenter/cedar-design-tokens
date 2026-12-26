@@ -158,7 +158,7 @@ prove that each check fails on what it must catch. Components adopt the checks t
 
 These style checks complement consumer keyboard, geometry, accessibility, failure
 and save-flow suites. A registered surface is not proof that every state works.
-Keep the relevant CEE, CED, CETP and Workspace browser/visual tests, plus live-stack
+Keep the relevant CEE, CED, CEVCD and Workspace browser/visual tests, plus live-stack
 journeys for conflicts and persistence.
 
 ## Reviewing changes
