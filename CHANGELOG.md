@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `spacing` no longer holds `$designer-library-badge-size`, `$designer-drag-indicator-size` and
+  `$designer-divider-grip-height`. The Library Sidebar stopped listing the template's own fields, and
+  nothing else used them.
 - Every recipe in `patterns` and `controls` states the compiled token as the fallback of each
   shared role it reads. A recipe drawn in a shadow root whose host declares no tokens, as the
   embeddable editor's can be, resolves to the shared value where it resolved to nothing. A root
