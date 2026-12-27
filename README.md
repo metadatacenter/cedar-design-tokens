@@ -42,16 +42,23 @@ For CSS, import through your bundler:
 }
 ```
 
-Generated properties apply to both `:root` and `:host`. A Sass component can also
-include `custom-properties.declare` on its shadow root's `:host`:
+Generated properties apply to both `:root` and `:host`. A Sass component that renders
+into its own shadow root includes `custom-properties.inherit` at the top level of that
+root's stylesheet instead:
 
 ```scss
 @use '@org.metadatacenter/cedar-design-tokens/custom-properties';
 
-:host {
-  @include custom-properties.declare;
-}
+@include custom-properties.inherit;
 ```
+
+Every element inside the root then has each token. A value the embedding page sets on
+any ancestor reaches the component, and an unset one takes the compiled value. Declaring
+the tokens on `:host` hides the ancestor's value, so only a page that owns its
+document uses `custom-properties.declare`.
+
+The recipes in `controls` and `patterns` also state the compiled value as the fallback
+of every token they read. A component that declares no tokens can include them.
 
 ## Token reference
 
@@ -206,6 +213,14 @@ specificity: it replaces only the browser's own ring, which Chrome on macOS pain
 the system accent blue, and a control or framework that draws its own focus state
 keeps it. The adoption check fails a root without the recipe, and the rendered
 surface walk fails a focused element that still shows the browser's ring.
+
+A shadow root also carries the contracts an application takes from its global stylesheet:
+`icon-contract.styles`, `motion.reduced-motion`, and `base.document` or
+`base.no-textarea-resize`, each at the top level or as its compiled stylesheet. A root
+that holds a native checkbox or radio button includes `controls.native-choice` in an
+unscoped `input[type='checkbox']` or `input[type='radio']` rule. The adoption check fails
+a root that lacks one of them. It also refuses `rem` in the components' own styles,
+because `rem` resolves against the embedding page's root element.
 
 A component registers Roboto 400 and 500 by calling `registerFontFaces(document, nonce)`
 from the `font-faces` export. Browsers register a face only from the document, never

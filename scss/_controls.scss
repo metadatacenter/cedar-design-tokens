@@ -47,10 +47,10 @@
 // theme colour for its label, the shared control height and the shared hover fill.
 @mixin secondary-action {
   box-sizing: border-box;
-  min-height: var(--cedar-control-height, var(--cedar-control-height-default));
-  padding: 0 var(--cedar-space-3);
-  border: 1px solid var(--cedar-control-border, var(--cedar-control-border-default));
-  border-radius: var(--cedar-radius);
+  min-height: var(--cedar-control-height, var(--cedar-control-height-default, #{tokens.$control-height-default}));
+  padding: 0 var(--cedar-space-3, #{tokens.$space-3});
+  border: 1px solid var(--cedar-control-border, var(--cedar-control-border-default, #{tokens.$control-border-default}));
+  border-radius: var(--cedar-radius, #{tokens.$radius});
   background: var(--cedar-surface-raised, #{tokens.$surface-raised});
   color: var(--cedar-color-primary, #{tokens.$color-primary});
   font: inherit;
@@ -74,10 +74,10 @@
 // button rules, so a surface whose ordinary buttons are filled draws it the same.
 @mixin plain-action {
   box-sizing: border-box;
-  min-height: var(--cedar-control-height-default);
-  padding: var(--cedar-space-2) var(--cedar-space-3);
+  min-height: var(--cedar-control-height-default, #{tokens.$control-height-default});
+  padding: var(--cedar-space-2, #{tokens.$space-2}) var(--cedar-space-3, #{tokens.$space-3});
   border: 0;
-  border-radius: var(--cedar-radius);
+  border-radius: var(--cedar-radius, #{tokens.$radius});
   background: transparent;
   --cedar-icon-color: var(--cedar-color-primary, #{tokens.$color-primary});
   color: var(--cedar-color-primary, #{tokens.$color-primary});
@@ -94,8 +94,8 @@
 @mixin filter-chip {
   display: inline-flex;
   max-width: 100%;
-  border: 1px solid var(--cedar-control-border-default);
-  border-radius: var(--cedar-radius-pill);
+  border: 1px solid var(--cedar-control-border-default, #{tokens.$control-border-default});
+  border-radius: var(--cedar-radius-pill, #{tokens.$radius-pill});
   overflow: hidden;
 }
 
@@ -110,7 +110,7 @@
   @include plain-action;
   display: inline-flex;
   align-items: center;
-  gap: var(--cedar-space-3);
+  gap: var(--cedar-space-3, #{tokens.$space-3});
   min-width: 0;
   margin: 0;
   border-radius: 0;
@@ -118,8 +118,8 @@
 }
 
 @mixin filter-chip-clear {
-  border-left: 1px solid var(--cedar-border-rule);
-  padding-inline: var(--cedar-space-2);
+  border-left: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
+  padding-inline: var(--cedar-space-2, #{tokens.$space-2});
 }
 
 @mixin input-states($focus: tokens.$color-primary, $error: tokens.$status-error-text) {

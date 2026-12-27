@@ -1,39 +1,43 @@
+@use 'sass:map';
 @use 'sass:math';
+@use 'sass:meta';
 @use 'spacing';
 @use 'tokens';
 // Framework-neutral visual contracts. Consumers own their DOM and application state.
-// CSS roles deliberately remain overridable at a host boundary.
+// CSS roles deliberately remain overridable at a host boundary. Each read of a role falls back to
+// its compiled token, so a recipe drawn inside a shadow root whose host declares no CEDAR
+// properties, as the embeddable editor's can be, still resolves.
 
 // Host-derived surfaces preserve the existing 12% blend over the raised white surface.
 // Each function owns a distinct meaning. Their equal values are intentional, not aliases:
 // changing a selection must not also change a search match, hover or release-history panel.
-@function selection-tint($primary: var(--cedar-color-primary)) {
+@function selection-tint($primary: var(--cedar-color-primary, #{tokens.$color-primary})) {
   @return color-mix(in srgb, #{$primary} 12%, #{tokens.$surface-raised});
 }
 
-@function search-match-tint($primary: var(--cedar-color-primary)) {
+@function search-match-tint($primary: var(--cedar-color-primary, #{tokens.$color-primary})) {
   @return color-mix(in srgb, #{$primary} 12%, #{tokens.$surface-raised});
 }
 
-@function action-hover-tint($primary: var(--cedar-color-primary)) {
+@function action-hover-tint($primary: var(--cedar-color-primary, #{tokens.$color-primary})) {
   @return color-mix(in srgb, #{$primary} 12%, #{tokens.$surface-raised});
 }
 
-@function term-picker-release-panel-tint($primary: var(--cedar-color-primary)) {
+@function term-picker-release-panel-tint($primary: var(--cedar-color-primary, #{tokens.$color-primary})) {
   @return color-mix(in srgb, #{$primary} 12%, #{tokens.$surface-raised});
 }
 
 // A drag-selection rectangle overlays content that must remain readable beneath it.
 // This translucent role is independent of the opaque selected-surface recipes above.
-@function drag-selection-tint($primary: var(--cedar-color-primary)) {
+@function drag-selection-tint($primary: var(--cedar-color-primary, #{tokens.$color-primary})) {
   @return color-mix(in srgb, #{$primary} 13%, transparent);
 }
 
 @mixin artifact-title {
-  font-size: var(--cedar-font-size-artifact-title);
-  color: var(--cedar-text-title);
-  line-height: var(--cedar-line-height-heading);
-  font-weight: var(--cedar-font-weight-medium);
+  font-size: var(--cedar-font-size-artifact-title, #{tokens.$font-size-artifact-title});
+  color: var(--cedar-text-title, #{tokens.$text-title});
+  line-height: var(--cedar-line-height-heading, #{tokens.$line-height-heading});
+  font-weight: var(--cedar-font-weight-medium, #{tokens.$font-weight-medium});
 }
 
 // Text whose line box scales with its inherited or host-supplied font size. Keep the ratio
@@ -56,17 +60,17 @@
 
 // Modal dialogs sit near the top of the viewport rather than dropping to the midpoint of tall
 // windows, tightening on short screens so content stays reachable and scrolls within the dialog.
-$dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
+$dialog-top-offset: clamp(var(--cedar-space-2, #{tokens.$space-2}), 5dvh, 40px);
 
-@mixin dialog-surface($padding: var(--cedar-space-6)) {
-  border: 1px solid var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
+@mixin dialog-surface($padding: var(--cedar-space-6, #{tokens.$space-6})) {
+  border: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
+  border-radius: var(--cedar-radius, #{tokens.$radius});
   padding: $padding;
-  color: var(--cedar-text-primary);
-  background: var(--cedar-surface-raised);
-  box-shadow: var(--cedar-shadow-overlay);
+  color: var(--cedar-text-primary, #{tokens.$text-primary});
+  background: var(--cedar-surface-raised, #{tokens.$surface-raised});
+  box-shadow: var(--cedar-shadow-overlay, #{tokens.$shadow-overlay});
   &::backdrop {
-    background: var(--cedar-dialog-backdrop);
+    background: var(--cedar-dialog-backdrop, #{tokens.$dialog-backdrop});
   }
 }
 
@@ -76,8 +80,8 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
   margin-inline: auto;
   max-height: calc(100dvh - 2 * #{$dialog-top-offset});
   @media (max-width: 600px) {
-    margin-block: var(--cedar-space-2) auto;
-    max-height: calc(100dvh - 2 * var(--cedar-space-2));
+    margin-block: var(--cedar-space-2, #{tokens.$space-2}) auto;
+    max-height: calc(100dvh - 2 * var(--cedar-space-2, #{tokens.$space-2}));
   }
 }
 
@@ -85,15 +89,15 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
 @mixin dialog-overlay {
   position: fixed;
   inset: 0;
-  z-index: var(--cedar-layer-modal);
-  background: var(--cedar-dialog-backdrop);
+  z-index: var(--cedar-layer-modal, #{tokens.$layer-modal});
+  background: var(--cedar-dialog-backdrop, #{tokens.$dialog-backdrop});
   display: flex;
   align-items: flex-start;
   justify-content: center;
   box-sizing: border-box;
-  padding: #{$dialog-top-offset} var(--cedar-space-4);
+  padding: #{$dialog-top-offset} var(--cedar-space-4, #{tokens.$space-4});
   @media (max-width: 600px) {
-    padding: var(--cedar-space-2);
+    padding: var(--cedar-space-2, #{tokens.$space-2});
   }
 }
 
@@ -101,7 +105,7 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--cedar-space-3);
+  gap: var(--cedar-space-3, #{tokens.$space-3});
 }
 
 // All menu labels use one type and theme contract, including framework adapters.
@@ -119,42 +123,45 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
 
 @mixin menu-surface {
   @include menu-text;
-  z-index: var(--cedar-layer-menu);
-  background: var(--cedar-surface-raised);
-  border: 1px solid var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
-  box-shadow: var(--cedar-shadow-overlay);
-  padding: var(--cedar-space-1);
+  z-index: var(--cedar-layer-menu, #{tokens.$layer-menu});
+  background: var(--cedar-surface-raised, #{tokens.$surface-raised});
+  border: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
+  border-radius: var(--cedar-radius, #{tokens.$radius});
+  box-shadow: var(--cedar-shadow-overlay, #{tokens.$shadow-overlay});
+  padding: var(--cedar-space-1, #{tokens.$space-1});
   // Material's menu panel and item labels read these properties; other menus ignore them.
-  --mat-menu-container-color: var(--cedar-surface-raised);
-  --mat-menu-container-shape: var(--cedar-radius);
-  --mat-menu-container-elevation-shadow: var(--cedar-shadow-overlay);
-  --mat-menu-item-label-text-color: var(--cedar-color-primary);
-  --mat-menu-item-label-text-font: var(--cedar-font-family);
-  --mat-menu-item-label-text-size: var(--cedar-font-size);
-  --mat-menu-item-label-text-weight: var(--cedar-font-weight-regular);
-  --mat-menu-item-label-text-line-height: var(--cedar-control-line-height-default);
+  --mat-menu-container-color: var(--cedar-surface-raised, #{tokens.$surface-raised});
+  --mat-menu-container-shape: var(--cedar-radius, #{tokens.$radius});
+  --mat-menu-container-elevation-shadow: var(--cedar-shadow-overlay, #{tokens.$shadow-overlay});
+  --mat-menu-item-label-text-color: var(--cedar-color-primary, #{tokens.$color-primary});
+  --mat-menu-item-label-text-font: var(--cedar-font-family, #{tokens.$font-family});
+  --mat-menu-item-label-text-size: var(--cedar-font-size, #{tokens.$font-size});
+  --mat-menu-item-label-text-weight: var(--cedar-font-weight-regular, #{tokens.$font-weight-regular});
+  --mat-menu-item-label-text-line-height: var(
+    --cedar-control-line-height-default,
+    #{tokens.$control-line-height-default}
+  );
   --mat-menu-item-label-text-tracking: normal;
-  --mat-menu-item-icon-color: var(--cedar-color-primary);
+  --mat-menu-item-icon-color: var(--cedar-color-primary, #{tokens.$color-primary});
 }
 
 @mixin menu-item {
   @include menu-text;
-  min-height: var(--cedar-control-height-default);
-  padding: var(--cedar-space-2) var(--cedar-space-3);
+  min-height: var(--cedar-control-height-default, #{tokens.$control-height-default});
+  padding: var(--cedar-space-2, #{tokens.$space-2}) var(--cedar-space-3, #{tokens.$space-3});
   text-align: left;
   // Angular Material sets a menu item's inline padding from these properties, in a rule for items
   // holding an icon that is as specific as the selector a consumer includes this in. Whichever
   // stylesheet comes later wins such a tie, so the padding above alone gave Material items the
   // shared inset in one application and Material's 16px in another. Set on the item itself, the
   // properties give Material's own rule the shared inset too. Other menus ignore them.
-  --mat-menu-item-leading-spacing: var(--cedar-space-3);
-  --mat-menu-item-trailing-spacing: var(--cedar-space-3);
-  --mat-menu-item-with-icon-leading-spacing: var(--cedar-space-3);
-  --mat-menu-item-with-icon-trailing-spacing: var(--cedar-space-3);
+  --mat-menu-item-leading-spacing: var(--cedar-space-3, #{tokens.$space-3});
+  --mat-menu-item-trailing-spacing: var(--cedar-space-3, #{tokens.$space-3});
+  --mat-menu-item-with-icon-leading-spacing: var(--cedar-space-3, #{tokens.$space-3});
+  --mat-menu-item-with-icon-trailing-spacing: var(--cedar-space-3, #{tokens.$space-3});
   // Material's dark focus tint reduces primary-colored text to 4.17:1. Keep the shared
   // subtle surface under keyboard focus; the consumer's focus ring identifies the focused row.
-  --mat-menu-item-focus-state-layer-color: var(--cedar-surface-subtle);
+  --mat-menu-item-focus-state-layer-color: var(--cedar-surface-subtle, #{tokens.$surface-subtle});
 }
 
 // The panel a filter chip opens: the shared menu surface as a column whose body scrolls, above a
@@ -174,17 +181,17 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--cedar-space-2);
-  padding: var(--cedar-space-3);
-  border-top: 1px solid var(--cedar-border-rule);
+  gap: var(--cedar-space-2, #{tokens.$space-2});
+  padding: var(--cedar-space-3, #{tokens.$space-3});
+  border-top: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
 }
 
 // Body-size forms opt in without overriding a recipe's typography afterwards.
 @mixin -form-text($size) {
   @if $size == small {
-    font-size: var(--cedar-font-size-small);
+    font-size: var(--cedar-font-size-small, #{tokens.$font-size-small});
   } @else if $size == body {
-    font-size: var(--cedar-font-size);
+    font-size: var(--cedar-font-size, #{tokens.$font-size});
   } @else {
     @error 'Form text size must be small or body; got #{$size}.';
   }
@@ -192,21 +199,21 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
 
 @mixin field-label($size: small) {
   display: block;
-  margin: 0 0 var(--cedar-space-2);
-  color: var(--cedar-text-muted);
+  margin: 0 0 var(--cedar-space-2, #{tokens.$space-2});
+  color: var(--cedar-text-muted, #{tokens.$text-muted});
   @include -form-text($size);
-  font-weight: var(--cedar-font-weight-medium);
+  font-weight: var(--cedar-font-weight-medium, #{tokens.$font-weight-medium});
 }
 
 @mixin field-help($size: small) {
-  margin-top: var(--cedar-space-1);
+  margin-top: var(--cedar-space-1, #{tokens.$space-1});
   @include -form-text($size);
-  color: var(--cedar-text-muted);
+  color: var(--cedar-text-muted, #{tokens.$text-muted});
 }
 
 @mixin field-error($size: small) {
   @include field-help($size);
-  color: var(--cedar-status-error-text);
+  color: var(--cedar-status-error-text, #{tokens.$status-error-text});
 }
 
 // The asterisk after a required label is raised without enlarging the label's line box, so the
@@ -226,38 +233,39 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
 @mixin tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--cedar-space-4);
-  border-bottom: 1px solid var(--cedar-border-rule);
+  gap: var(--cedar-space-4, #{tokens.$space-4});
+  border-bottom: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
 }
 
 @mixin tab {
-  min-height: var(--cedar-control-height-default);
+  min-height: var(--cedar-control-height-default, #{tokens.$control-height-default});
   margin: 0 0 -1px;
-  padding: var(--cedar-space-1) 0;
+  padding: var(--cedar-space-1, #{tokens.$space-1}) 0;
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
-  color: var(--cedar-text-muted);
+  color: var(--cedar-text-muted, #{tokens.$text-muted});
   font-family: inherit;
-  font-size: var(--cedar-font-size);
+  font-size: var(--cedar-font-size, #{tokens.$font-size});
   // Every tab carries a label's emphasis. Selecting one changes its colour and rule, never its width.
-  font-weight: var(--cedar-font-weight-medium);
-  line-height: var(--cedar-control-line-height-default);
+  font-weight: var(--cedar-font-weight-medium, #{tokens.$font-weight-medium});
+  line-height: var(--cedar-control-line-height-default, #{tokens.$control-line-height-default});
   cursor: pointer;
   // Only the open tab takes the theme colour. A hovered tab darkens and takes a rule in the rule
   // colour, so a tab under the pointer never reads as open.
   &:hover:not([aria-selected='true']) {
-    border-bottom-color: var(--cedar-border-rule);
-    color: var(--cedar-text-primary);
+    border-bottom-color: var(--cedar-border-rule, #{tokens.$border-rule});
+    color: var(--cedar-text-primary, #{tokens.$text-primary});
   }
   &[aria-selected='true'] {
-    border-bottom-color: var(--cedar-color-primary);
-    color: var(--cedar-color-primary);
+    border-bottom-color: var(--cedar-color-primary, #{tokens.$color-primary});
+    color: var(--cedar-color-primary, #{tokens.$color-primary});
   }
   &:focus-visible {
-    outline: var(--cedar-focus-ring-width) solid var(--cedar-color-primary);
-    outline-offset: calc(-1 * var(--cedar-focus-ring-width));
+    outline: var(--cedar-focus-ring-width, #{tokens.$focus-ring-width}) solid
+      var(--cedar-color-primary, #{tokens.$color-primary});
+    outline-offset: calc(-1 * var(--cedar-focus-ring-width, #{tokens.$focus-ring-width}));
   }
 }
 
@@ -268,25 +276,25 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  row-gap: var(--cedar-space-2);
-  color: var(--cedar-text-muted);
+  row-gap: var(--cedar-space-2, #{tokens.$space-2});
+  color: var(--cedar-text-muted, #{tokens.$text-muted});
   @if $size == heading {
-    font-size: var(--cedar-font-size-large);
+    font-size: var(--cedar-font-size-large, #{tokens.$font-size-large});
   } @else if $size != body {
     @error 'Breadcrumb size must be body or heading; got #{$size}.';
   }
   a:not([aria-current]) {
-    color: var(--cedar-text-muted);
+    color: var(--cedar-text-muted, #{tokens.$text-muted});
   }
   [aria-current] {
-    color: var(--cedar-color-primary);
+    color: var(--cedar-color-primary, #{tokens.$color-primary});
   }
 }
 
 @mixin breadcrumb-separator {
   display: inline-block;
   margin-inline: 0;
-  color: var(--cedar-text-muted);
+  color: var(--cedar-text-muted, #{tokens.$text-muted});
 }
 
 // A resource listing shown as cards, as many columns as fit. Workspace's grid view and OpenView's
@@ -294,7 +302,7 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
 @mixin resource-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: calc(var(--cedar-space-2) + var(--cedar-space-1) / 2);
+  gap: calc(var(--cedar-space-2, #{tokens.$space-2}) + var(--cedar-space-1, #{tokens.$space-1}) / 2);
 }
 
 // A card is at least three control rows tall. It grows when its closing line wraps, and the cards
@@ -303,11 +311,19 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: calc(3 * var(--cedar-control-height-default) - var(--cedar-space-1) / 2);
-  padding: var(--cedar-space-2) calc(var(--cedar-space-3) + var(--cedar-space-1) / 2);
-  border: 1px solid var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
-  gap: var(--cedar-space-1);
+  min-height: calc(
+    3 *
+      var(--cedar-control-height-default, #{tokens.$control-height-default}) - var(
+        --cedar-space-1,
+        #{tokens.$space-1}
+      ) /
+      2
+  );
+  padding: var(--cedar-space-2, #{tokens.$space-2})
+    calc(var(--cedar-space-3, #{tokens.$space-3}) + var(--cedar-space-1, #{tokens.$space-1}) / 2);
+  border: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
+  border-radius: var(--cedar-radius, #{tokens.$radius});
+  gap: var(--cedar-space-1, #{tokens.$space-1});
   min-width: 0;
 }
 
@@ -315,25 +331,25 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
 @mixin resource-card-heading {
   display: flex;
   align-items: center;
-  gap: var(--cedar-space-1);
-  min-height: var(--cedar-icon-size-large);
+  gap: var(--cedar-space-1, #{tokens.$space-1});
+  min-height: var(--cedar-icon-size-large, #{tokens.$icon-size-large});
 }
 
 @mixin resource-card-icon {
   display: flex;
-  flex: 0 0 var(--cedar-icon-size-large);
+  flex: 0 0 var(--cedar-icon-size-large, #{tokens.$icon-size-large});
   align-self: flex-start;
   align-items: center;
-  height: var(--cedar-icon-size-large);
-  color: var(--cedar-color-primary);
+  height: var(--cedar-icon-size-large, #{tokens.$icon-size-large});
+  color: var(--cedar-color-primary, #{tokens.$color-primary});
 }
 
 // A name takes at most two lines of body text and then ends in an ellipsis.
 @mixin resource-card-name {
   display: -webkit-box;
   overflow: hidden;
-  max-height: calc(2 * var(--cedar-control-line-height-default));
-  line-height: var(--cedar-control-line-height-default);
+  max-height: calc(2 * var(--cedar-control-line-height-default, #{tokens.$control-line-height-default}));
+  line-height: var(--cedar-control-line-height-default, #{tokens.$control-line-height-default});
   white-space: normal;
   overflow-wrap: anywhere;
   -webkit-line-clamp: 2;
@@ -344,21 +360,21 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
 // another, so that text spacing or a narrow card cuts nothing.
 @mixin resource-card-meta {
   margin-top: auto;
-  color: var(--cedar-text-muted);
-  font-size: var(--cedar-font-size-small);
+  color: var(--cedar-text-muted, #{tokens.$text-muted});
+  font-size: var(--cedar-font-size-small, #{tokens.$font-size-small});
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 @mixin table-cell {
-  padding: var(--cedar-space-1) var(--cedar-space-3);
-  border-bottom: 1px solid var(--cedar-border-rule);
+  padding: var(--cedar-space-1, #{tokens.$space-1}) var(--cedar-space-3, #{tokens.$space-3});
+  border-bottom: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
 }
 
 @mixin empty-state {
-  padding: calc(2 * var(--cedar-space-6)) var(--cedar-space-6);
+  padding: calc(2 * var(--cedar-space-6, #{tokens.$space-6})) var(--cedar-space-6, #{tokens.$space-6});
   text-align: center;
-  color: var(--cedar-text-muted);
+  color: var(--cedar-text-muted, #{tokens.$text-muted});
 }
 
 // Shared collapsible validation notices for designer and metadata authoring.
@@ -368,13 +384,13 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
 // element's shadow slot, which has none. A custom property does pass through the slot, so each
 // tone sets the surface once, as `--_cedar-validation-surface`, for the notice and its count.
 @mixin validation-summary {
-  --cedar-icon-color: var(--cedar-status-error-text);
-  --_cedar-validation-surface: var(--cedar-status-error-surface);
-  color: var(--cedar-status-error-text);
+  --cedar-icon-color: var(--cedar-status-error-text, #{tokens.$status-error-text});
+  --_cedar-validation-surface: var(--cedar-status-error-surface, #{tokens.$status-error-surface});
+  color: var(--cedar-status-error-text, #{tokens.$status-error-text});
   background: var(--_cedar-validation-surface);
-  padding: 0 var(--cedar-space-4);
-  font-size: var(--cedar-font-size);
-  line-height: var(--cedar-control-line-height-default);
+  padding: 0 var(--cedar-space-4, #{tokens.$space-4});
+  font-size: var(--cedar-font-size, #{tokens.$font-size});
+  line-height: var(--cedar-control-line-height-default, #{tokens.$control-line-height-default});
   max-height: 25vh;
   overflow: auto;
   flex: none;
@@ -384,8 +400,8 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: var(--cedar-space-2);
-    padding-block: var(--cedar-space-2);
+    gap: var(--cedar-space-2, #{tokens.$space-2});
+    padding-block: var(--cedar-space-2, #{tokens.$space-2});
     background: var(--_cedar-validation-surface);
     cursor: pointer;
     list-style: none;
@@ -405,13 +421,13 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
     max-width: 100%;
     box-sizing: border-box;
     margin: 0 auto;
-    padding-block-end: var(--cedar-space-2);
-    padding-inline-start: var(--cedar-space-6);
+    padding-block-end: var(--cedar-space-2, #{tokens.$space-2});
+    padding-inline-start: var(--cedar-space-6, #{tokens.$space-6});
     text-align: left;
     list-style: disc;
   }
   li {
-    padding-block: var(--cedar-space-1);
+    padding-block: var(--cedar-space-1, #{tokens.$space-1});
   }
   // An issue line leads to its field and reads as the line of text it is, not as one of the page's
   // buttons: no control box, and no hover fill whatever a host's button rule sets.
@@ -432,9 +448,9 @@ $dialog-top-offset: clamp(var(--cedar-space-2), 5dvh, 40px);
     }
   }
   &.validation-summary--warning {
-    --cedar-icon-color: var(--cedar-status-warning-text);
-    --_cedar-validation-surface: var(--cedar-status-warning-surface);
-    color: var(--cedar-status-warning-text);
+    --cedar-icon-color: var(--cedar-status-warning-text, #{tokens.$status-warning-text});
+    --_cedar-validation-surface: var(--cedar-status-warning-surface, #{tokens.$status-warning-surface});
+    color: var(--cedar-status-warning-text, #{tokens.$status-warning-text});
   }
 }
 
@@ -495,23 +511,23 @@ $-save-state-dot-size: 8px;
   box-sizing: border-box;
   flex: 0 0 $-save-state-dot-size;
   height: $-save-state-dot-size;
-  border: 2px solid var(--cedar-status-warning-text);
-  border-radius: var(--cedar-radius-pill);
+  border: 2px solid var(--cedar-status-warning-text, #{tokens.$status-warning-text});
+  border-radius: var(--cedar-radius-pill, #{tokens.$radius-pill});
   background: transparent;
 }
 
 @mixin save-state-dot-modified {
-  background: var(--cedar-status-warning-text);
+  background: var(--cedar-status-warning-text, #{tokens.$status-warning-text});
 }
 
 // A continuous progress indicator: a ring whose arc, in the theme colour, turns once every two
 // seconds, a calm full rotation rather than interaction timing. The host places the ring; reduced
 // motion stops it with every other animation.
 @mixin spinner {
-  width: var(--cedar-icon-size-large);
-  height: var(--cedar-icon-size-large);
-  border: 4px solid var(--cedar-surface-subtle);
-  border-top-color: var(--cedar-color-primary);
+  width: var(--cedar-icon-size-large, #{tokens.$icon-size-large});
+  height: var(--cedar-icon-size-large, #{tokens.$icon-size-large});
+  border: 4px solid var(--cedar-surface-subtle, #{tokens.$surface-subtle});
+  border-top-color: var(--cedar-color-primary, #{tokens.$color-primary});
   border-radius: 50%;
   animation: cedar-spinner-turn 2s linear infinite;
   @at-root {
@@ -527,9 +543,8 @@ $-save-state-dot-size: 8px;
 // border, so the item keeps its size. The designer's overview marks its selected template, element
 // or field with it, and Workspace its selected listing row. A selection tint is too faint to mark a
 // selection alone, so a tinted selection carries this line or `selected-frame` as well. A consumer
-// whose root never declares the tokens, such as CEE's shadow root, passes the colour with its
-// fallback, as it does to `controls.focus-ring`.
-@mixin selected-outline($color: var(--cedar-color-primary), $style: solid) {
+// that lets its host set the colour passes that property, as it does to `controls.focus-ring`.
+@mixin selected-outline($color: var(--cedar-color-primary, #{tokens.$color-primary}), $style: solid) {
   // A dashed frame marks a possible drop target before it becomes the selected destination.
   @if $style != solid and $style != dashed {
     @error 'Selected outline style must be solid or dashed; got #{$style}.';
@@ -541,14 +556,14 @@ $-save-state-dot-size: 8px;
 // The same line on a control that takes the focus ring, drawn as an inset shadow because the ring
 // is an outline: the two then show together. Workspace's pressed view switch, the term picker's
 // current release and picked term, and CEE's current page chip carry it.
-@mixin selected-frame($color: var(--cedar-color-primary)) {
+@mixin selected-frame($color: var(--cedar-color-primary, #{tokens.$color-primary})) {
   box-shadow: inset 0 0 0 1px $color;
 }
 
 // A card whose content is invalid: an error outline just outside its border. A host's control
 // error colour replaces the shared one, as it does for an invalid control.
 @mixin invalid-outline {
-  outline: 2px solid var(--cedar-control-error, var(--cedar-status-error-text));
+  outline: 2px solid var(--cedar-control-error, var(--cedar-status-error-text, #{tokens.$status-error-text}));
   outline-offset: 1px;
 }
 
@@ -571,10 +586,10 @@ $-save-state-dot-size: 8px;
     height: spacing.$icon-button-small;
     min-height: spacing.$icon-button-small;
   } @else if $size == default {
-    width: var(--cedar-control-height, var(--cedar-control-height-default));
-    min-width: var(--cedar-control-height, var(--cedar-control-height-default));
-    height: var(--cedar-control-height, var(--cedar-control-height-default));
-    min-height: var(--cedar-control-height, var(--cedar-control-height-default));
+    width: var(--cedar-control-height, var(--cedar-control-height-default, #{tokens.$control-height-default}));
+    min-width: var(--cedar-control-height, var(--cedar-control-height-default, #{tokens.$control-height-default}));
+    height: var(--cedar-control-height, var(--cedar-control-height-default, #{tokens.$control-height-default}));
+    min-height: var(--cedar-control-height, var(--cedar-control-height-default, #{tokens.$control-height-default}));
   } @else {
     @error 'Icon button size must be small or default; got #{$size}.';
   }
@@ -594,8 +609,6 @@ $-save-state-dot-size: 8px;
 
 // A help label floating beside its control: the menu's surface and type at the tooltip layer, wide
 // enough for a short sentence, wrapping a long one. Hosts own its position and visibility.
-// Each value falls back to its compiled token, so a tooltip drawn inside a shadow root whose host
-// declares no CEDAR properties, as the embeddable editor's can be, still takes the shared surface.
 @mixin tooltip-surface {
   @include menu-text;
   z-index: var(--cedar-layer-tooltip, #{tokens.$layer-tooltip});
@@ -617,36 +630,38 @@ $-save-state-dot-size: 8px;
 // A heading for a section inside a page, a panel or a dialog: the large size in the title colour.
 // Hosts own its margins.
 @mixin section-heading {
-  font-size: var(--cedar-font-size-large);
-  font-weight: var(--cedar-font-weight-medium);
-  line-height: var(--cedar-line-height-heading);
-  color: var(--cedar-text-title);
+  font-size: var(--cedar-font-size-large, #{tokens.$font-size-large});
+  font-weight: var(--cedar-font-weight-medium, #{tokens.$font-weight-medium});
+  line-height: var(--cedar-line-height-heading, #{tokens.$line-height-heading});
+  color: var(--cedar-text-title, #{tokens.$text-title});
 }
 
 // A message across a page or a panel: the status surface with its text colour, and information in
 // the theme's strong colour on the selection surface. `$inset` aligns the text with the host's
 // content edge; a boxed notice inside content takes the shared corner. Hosts own placement and
 // dismissal, and pair the colour with words or an icon.
-@mixin notice($tone: info, $inset: var(--cedar-space-4), $boxed: false) {
+@mixin notice($tone: info, $inset: var(--cedar-space-4, #{tokens.$space-4}), $boxed: false) {
   margin: 0;
-  padding: var(--cedar-space-2) $inset;
-  font-size: var(--cedar-font-size);
-  line-height: var(--cedar-control-line-height-default);
+  padding: var(--cedar-space-2, #{tokens.$space-2}) $inset;
+  font-size: var(--cedar-font-size, #{tokens.$font-size});
+  line-height: var(--cedar-control-line-height-default, #{tokens.$control-line-height-default});
   @if $boxed {
-    border-radius: var(--cedar-radius);
+    border-radius: var(--cedar-radius, #{tokens.$radius});
   }
   @include notice-tone($tone);
 }
 
 @mixin notice-tone($tone) {
   @if $tone == info {
-    --cedar-icon-color: var(--cedar-color-primary-strong);
-    color: var(--cedar-color-primary-strong);
-    background: var(--cedar-surface-selected);
+    --cedar-icon-color: var(--cedar-color-primary-strong, #{tokens.$color-primary-strong});
+    color: var(--cedar-color-primary-strong, #{tokens.$color-primary-strong});
+    background: var(--cedar-surface-selected, #{tokens.$surface-selected});
   } @else if $tone == error or $tone == warning or $tone == success {
-    --cedar-icon-color: var(--cedar-status-#{$tone}-text);
-    color: var(--cedar-status-#{$tone}-text);
-    background: var(--cedar-status-#{$tone}-surface);
+    $roles: meta.module-variables('tokens');
+    $text: var(--cedar-status-#{$tone}-text, #{map.get($roles, 'status-#{$tone}-text')});
+    --cedar-icon-color: #{$text};
+    color: $text;
+    background: var(--cedar-status-#{$tone}-surface, #{map.get($roles, 'status-#{$tone}-surface')});
   } @else {
     @error 'Notice tone must be info, error, warning or success; got #{$tone}.';
   }
@@ -663,27 +678,28 @@ $-scrollbar-inset-border: 3px;
   @if $style == compact {
     @supports not selector(::-webkit-scrollbar) {
       scrollbar-width: thin;
-      scrollbar-color: var(--cedar-border-rule) var(--cedar-surface-subtle);
+      scrollbar-color: var(--cedar-border-rule, #{tokens.$border-rule})
+        var(--cedar-surface-subtle, #{tokens.$surface-subtle});
     }
     &::-webkit-scrollbar {
       width: spacing.$designer-scrollbar-width;
       height: spacing.$designer-scrollbar-width;
     }
     &::-webkit-scrollbar-track {
-      background: var(--cedar-surface-subtle);
-      border-radius: var(--cedar-radius);
+      background: var(--cedar-surface-subtle, #{tokens.$surface-subtle});
+      border-radius: var(--cedar-radius, #{tokens.$radius});
     }
     &::-webkit-scrollbar-thumb {
-      background: var(--cedar-border-rule);
-      border-radius: var(--cedar-radius);
+      background: var(--cedar-border-rule, #{tokens.$border-rule});
+      border-radius: var(--cedar-radius, #{tokens.$radius});
     }
     &::-webkit-scrollbar-thumb:hover {
-      background: var(--cedar-text-muted);
+      background: var(--cedar-text-muted, #{tokens.$text-muted});
     }
   } @else if $style == inset {
     @supports not selector(::-webkit-scrollbar) {
       scrollbar-width: thin;
-      scrollbar-color: var(--cedar-border-rule) transparent;
+      scrollbar-color: var(--cedar-border-rule, #{tokens.$border-rule}) transparent;
     }
     &::-webkit-scrollbar {
       width: $-scrollbar-inset-width;
@@ -692,13 +708,13 @@ $-scrollbar-inset-border: 3px;
       background: transparent;
     }
     &::-webkit-scrollbar-thumb {
-      background: var(--cedar-border-rule);
+      background: var(--cedar-border-rule, #{tokens.$border-rule});
       background-clip: content-box;
       border: $-scrollbar-inset-border solid transparent;
-      border-radius: var(--cedar-radius);
+      border-radius: var(--cedar-radius, #{tokens.$radius});
     }
     &:hover::-webkit-scrollbar-thumb {
-      background: var(--cedar-text-muted);
+      background: var(--cedar-text-muted, #{tokens.$text-muted});
       background-clip: content-box;
     }
   } @else {

@@ -14,6 +14,7 @@ from style_sources import sources, style_properties
 from check_spellcheck import findings as spellcheck_findings
 from check_native_choices import findings as native_choice_findings
 from check_focus_states import findings as focus_findings
+from check_shadow_roots import findings as shadow_root_findings
 from check_surfaces import findings as surface_findings, sync as sync_surfaces, markdown as surface_markdown, load as load_surfaces
 from check_accessibility_exceptions import findings as accessibility_findings
 
@@ -304,7 +305,9 @@ def scan_styles(repo, policy=1, ref=None):
                git(repo, 'ls-files', '--cached', '--others', '--exclude-standard')).splitlines()
     if not ref:
         tracked = [name for name in tracked if (repo / name).is_file()]
-    yield from focus_findings(lambda name: git(repo, 'show', f'{ref}:{name}') if ref else (repo / name).read_text(), tracked)
+    read = lambda name: git(repo, 'show', f'{ref}:{name}') if ref else (repo / name).read_text()
+    yield from focus_findings(read, tracked)
+    yield from shadow_root_findings(read, tracked)
     known = known_css_properties()
     authored = []
     for path in source_files(repo, max(policy, 2), ref):

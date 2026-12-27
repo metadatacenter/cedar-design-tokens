@@ -119,8 +119,9 @@ in their owning repository rather than duplicated in every host.
 
 The strict adoption check validates source styles and registry coverage. It rejects
 missing registrations, stale references and edited generated helpers. It also
-checks resizing, spellchecking, icon use, documented host properties and the
-shared focus ring at every application and shadow root. It runs
+checks resizing, spellchecking, icon use, documented host properties, the
+shared focus ring at every application and shadow root, and the shared icon, motion,
+resizing and native-choice rules at every shadow root. It runs
 offline and does **not** run browser tests or verify deployed bundles.
 
 Registry-driven Playwright tests open real surfaces at 1440px and 375px, including

@@ -148,8 +148,11 @@ test('search fields clear with the registry close glyph in the icon role and kee
 
 test('the secondary action keeps host control overrides and the shared hover', () => {
   const css = compile('button { @include controls.secondary-action; }');
-  assert.match(css, /min-height: var\(--cedar-control-height, var\(--cedar-control-height-default\)\)/);
-  assert.match(css, /border: 1px solid var\(--cedar-control-border, var\(--cedar-control-border-default\)\)/);
+  assert.match(css, /min-height: var\(--cedar-control-height, var\(--cedar-control-height-default, 36px\)\)/);
+  assert.match(
+    css,
+    /border: 1px solid var\(--cedar-control-border, var\(--cedar-control-border-default, rgba\(0, 0, 0, 0\.45\)\)\)/,
+  );
   assert.match(css, /color: var\(--cedar-color-primary, #0f7686\)/);
   assert.match(css, /:hover:not\(:disabled\):not\(\[aria-disabled=true\]\)/);
 });
@@ -172,7 +175,7 @@ test('a plain action draws every state itself, so a host with filled buttons dra
   assert.match(css, /color: var\(--cedar-color-primary, #0f7686\)/i);
   assert.match(css, /--cedar-icon-color: var\(--cedar-color-primary, #0f7686\)/i);
   assert.match(css, /font-size: var\(--cedar-font-size, 14px\)/);
-  assert.match(css, /min-height: var\(--cedar-control-height-default\)/);
+  assert.match(css, /min-height: var\(--cedar-control-height-default, 36px\)/);
   assert.match(css, /:hover:not\(:disabled\):not\(\[aria-disabled=true\]\)/);
 });
 
@@ -181,7 +184,7 @@ test('a filter chip is a pill whose segments carry the value in body text and th
     '.chip { @include controls.filter-chip; } .chip.active { @include controls.filter-chip-active; } ' +
       '.chip > button { @include controls.filter-chip-segment; } .chip > .clear { @include controls.filter-chip-clear; }',
   );
-  assert.match(css, /border-radius: var\(--cedar-radius-pill\)/);
+  assert.match(css, /border-radius: var\(--cedar-radius-pill, 9999px\)/);
   assert.match(css, /overflow: hidden/);
   assert.match(css, /\.chip\.active \{[^}]*background: var\(--cedar-surface-selected, #e4f1f1\)/i);
   assert.match(css, /\.chip\.active \{[^}]*border-color: var\(--cedar-color-primary, #0f7686\)/i);
@@ -191,5 +194,5 @@ test('a filter chip is a pill whose segments carry the value in body text and th
   assert.equal(last('border-radius'), '0');
   assert.match(last('color'), /^var\(--cedar-text-primary, /);
   assert.match(segment, /--cedar-icon-color: var\(--cedar-color-primary, #0f7686\)/i);
-  assert.match(css, /\.chip > \.clear \{[^}]*border-left: 1px solid var\(--cedar-border-rule\)/);
+  assert.match(css, /\.chip > \.clear \{[^}]*border-left: 1px solid var\(--cedar-border-rule, #d7e0df\)/);
 });

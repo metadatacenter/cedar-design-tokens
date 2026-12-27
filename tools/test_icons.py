@@ -16,6 +16,19 @@ class IconsTest(unittest.TestCase):
         self.assertIn('icon-font', self.check('<mat-icon>help</mat-icon>'))
         self.assertIn('text-icon', self.check('<button>×</button>'))
 
+    def test_arrow_and_mark_glyphs_are_icons(self):
+        for glyph in '▼▲◀▶◂✖✗✘✔':
+            self.assertEqual(['text-icon'], self.check(f'<span aria-hidden="true">{glyph}</span>'), glyph)
+            self.assertEqual(['text-icon'], self.check(f"const marker = '{glyph}';", 'src/app/example.ts'), glyph)
+            self.assertEqual([], self.check(f'<!-- {glyph} -->'), glyph)
+
+    def test_a_mark_explained_in_a_sentence_is_text(self):
+        legend = '<p>A tick is a resolved value; <span class="unset">✗</span> is declared and supplied with nothing.</p>'
+        self.assertEqual([], self.check(legend))
+        for icon in ['<p><span>✗</span></p>', '<p>Remove it <button>✗</button></p>', '<p>Not set yet <i aria-hidden="true">✗</i></p>',
+                     '<p>A closed paragraph.</p><span>✗</span>', '<p>Open the list ▼</p>', '<p>Close the list ×</p>']:
+            self.assertEqual(['text-icon'], self.check(icon), icon)
+
     def test_local_geometry_and_dependencies(self):
         for source in ['<svg><path d="M1 2"/></svg>', 'background: url("data:image/svg+xml,foo")', "import { X } from 'lucide-angular';", "font-family: 'CEE Material Icons'"]:
             self.assertTrue(self.check(source), source)

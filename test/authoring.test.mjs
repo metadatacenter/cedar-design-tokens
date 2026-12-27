@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as sass from 'sass';
+import { rolesOf } from './roles.mjs';
 
 const compile = (body) => sass.compileString(`@use 'authoring'; ${body}`, { loadPaths: ['scss'] }).css;
 
@@ -45,9 +46,9 @@ test('settings dialog actions follow theme states without fixed content height',
   assert.match(css, /background: var\(--cedar-color-primary-strong\)/);
   assert.match(css, /gap: var\(--cedar-space-3\)/);
   assert.match(css, /font-weight: var\(--cedar-font-weight-medium/);
-  assert.match(css, /top: clamp\(var\(--cedar-space-2\), 5dvh, 40px\);/);
+  assert.match(css, /top: clamp\(var\(--cedar-space-2, 8px\), 5dvh, 40px\);/);
   assert.match(css, /transform: translateX\(-50%\);/);
-  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i);
+  assert.doesNotMatch(rolesOf(css), /#[0-9a-f]{3,8}\b/i);
 });
 
 test('a compact text area centres one line where a compact input does, and grows by lines', () => {

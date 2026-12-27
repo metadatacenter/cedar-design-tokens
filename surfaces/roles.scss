@@ -1,13 +1,15 @@
 // Browser expectations for opt-in recipes. Values are compiled from their owners,
-// never copied into a consumer's allowance or added to the global token scale.
+// never copied into a consumer's allowance or added to the global token scale. The tints name the
+// property alone, without its compiled fallback, because every consumer's generated helper carries
+// these strings and a changed colour value should not rewrite them all.
 @use '../scss/patterns';
 @use '../scss/monitoring';
 
 .selection-tint {
-  background-color: patterns.selection-tint();
+  background-color: patterns.selection-tint(var(--cedar-color-primary));
 }
 .search-match-tint {
-  background-color: patterns.search-match-tint();
+  background-color: patterns.search-match-tint(var(--cedar-color-primary));
 }
 .monitor-http-post-text {
   color: monitoring.http-method-text(post);

@@ -54,27 +54,28 @@ def resolve(target, directory, names, base):
     return None
 
 
-def includes(path, read, names, base, seen=frozenset()):
-    """True when the stylesheet emits the recipe at its top level, directly or through a local module."""
+def includes(path, read, names, base, seen=frozenset(), module='controls', mixins=('focus-states',), stylesheet='focus.css'):
+    """True when the stylesheet emits the recipe at its top level, directly or through a local module.
+    The recipe is any of `mixins` of the package's `module`, or its compiled `stylesheet`."""
     if path in seen or path not in names:
         return False
     source = COMMENT.sub('', read(path))
-    controls = set()
+    aliases = set()
     for match in LOADS.finditer(source):
         if not top_level(source, match.start()):
             continue
         kind, target, alias = match.groups()
-        if target.endswith('focus.css') and kind == 'import' and (
-                target == f'{PACKAGE}/focus.css' or not target.startswith('@')):
+        if posixpath.basename(target) == stylesheet and kind == 'import' and (
+                target == f'{PACKAGE}/{stylesheet}' or not target.startswith('@')):
             return True
-        if kind == 'use' and target == f'{PACKAGE}/controls':
-            controls.add(alias or 'controls')
+        if kind == 'use' and target == f'{PACKAGE}/{module}':
+            aliases.add(alias or module)
         elif not target.startswith(('@', 'sass:', '~', 'http')) and kind in ('use', 'forward', 'import'):
             local = resolve(target, posixpath.dirname(path), names, base)
-            if local and includes(local, read, names, base, seen | {path}):
+            if local and includes(local, read, names, base, seen | {path}, module, mixins, stylesheet):
                 return True
-    return any(top_level(source, match.start()) and match[1] in controls
-               for match in re.finditer(r'@include\s+([\w-]+)\.focus-states\b', source))
+    return any(top_level(source, match.start()) and match[1] in aliases and match[2] in mixins
+               for match in re.finditer(r'@include\s+([\w-]+)\.([\w-]+)', source))
 
 
 def inserted(source, component, read, names):

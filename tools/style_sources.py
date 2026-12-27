@@ -18,7 +18,7 @@ def style_properties(policy):
 UTILITY = re.compile(r'^(?:!?)(?:(?:[\w-]+|\[[^]]+\]):)*(?:bg|text|font|leading|tracking|rounded|shadow|ring|border|p[trblxyse]?|m[trblxyse]?|gap(?:-[xy])?|space-[xy]|h|min-h|z)-(.+)$')
 
 # Policy 4 also reads the utility families that set outlines, SVG paint, decoration, carets, accents,
-# dividers, gradients, opacity and motion. Their values are Tailwind-shaped (a number, a palette step,
+# dividers, gradients, opacity, transitions and motion. Their values are Tailwind-shaped (a number, a palette step,
 # a keyword or an arbitrary value), so a semantic class such as `outline-row` is not one.
 PALETTE = (r'(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|'
            r'indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?:/\d+)?|black|white|\[[^]]+\])')
@@ -26,7 +26,9 @@ UTILITY_4 = re.compile(r'^(?:!?)(?:(?:[\w-]+|\[[^]]+\]):)*(?:outline(?:-offset)?
                        r'(?:fill|caret|accent)-' + PALETTE + r'|stroke-(?:\d+|' + PALETTE + r')|'
                        r'decoration-(?:\d+|solid|double|dotted|dashed|wavy|' + PALETTE + r')|'
                        r'divide-(?:[xy]-\d+|' + PALETTE + r')|(?:from|via|to)-(?:\d+%|' + PALETTE + r')|'
-                       r'(?:opacity|duration|delay)-(?:\d+|\[[^]]+\])|ease-(?:in|out|in-out|\[[^]]+\]))!?$')
+                       r'(?:opacity|duration|delay)-(?:\d+|\[[^]]+\])|ease-(?:in|out|in-out|\[[^]]+\])|'
+                       # A bare transition takes Tailwind's own duration and easing, not the shared ones.
+                       r'transition(?:-(?:all|colors|opacity|shadow|transform|\[[^]]+\]))?)!?$')
 STRUCTURAL_4 = {'opacity-0', 'opacity-100', 'duration-0', 'delay-0'}
 
 

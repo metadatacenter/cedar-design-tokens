@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Every recipe in `patterns` and `controls` states the compiled token as the fallback of each
+  shared role it reads. A recipe drawn in a shadow root whose host declares no tokens, as the
+  embeddable editor's can be, resolves to the shared value where it resolved to nothing. A root
+  that declares the tokens renders as before.
+- `custom-properties.inherit` gives a shadow root every token without declaring one on the host
+  element, so a value an embedding page sets on any ancestor reaches the component.
+- The adoption check covers four more contracts of a component's shadow root: the shared icon
+  colours, reduced motion, the ban on text-area resizing, and an unscoped native-choice rule where
+  the root holds a checkbox or radio button. It also refuses `rem` lengths in a component's own
+  styles and Tailwind's `transition` utilities, which carry a duration and easing of their own.
+- The icon check also refuses the text glyphs ▼ ▲ ◀ ▶ ◂ ✖ ✗ ✘ ✔. A mark explained in a sentence
+  is text, so a legend may still name one.
 - `authoring.compact-text-area` is the compact control for a text area that grows from one line.
   Its block padding centres one line in the control height, so the text sits where an input's does.
 - A hovered tab takes the primary text colour over a line in the rule colour. Only the open tab

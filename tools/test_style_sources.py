@@ -63,6 +63,17 @@ class EmbeddedStylesTest(unittest.TestCase):
         self.assertEqual(2, len(self.rules('x.scss', 'a { transition: color 150ms; animation-duration: .2s; }')))
         self.assertEqual([], self.rules('x.scss', 'a { transition: color var(--cedar-motion-duration-fast); }'))
 
+    def test_transition_utilities_are_gated_and_semantic_names_are_not(self):
+        def rules(source, path='x.html'):
+            return [r['value'] for css in sources(Path(path), source, 4) for r in findings(path, css, 4)]
+        for utility in ('transition', 'transition-all', 'transition-colors', 'transition-opacity', 'transition-shadow',
+                        'transition-transform', 'transition-[width]', 'hover:transition-colors', '!transition-all'):
+            self.assertEqual([utility], rules(f'<div class="{utility}"></div>'), utility)
+            self.assertEqual([utility], rules(f'<div [ngClass]="{{\'{utility}\': on}}"></div>'), utility)
+        self.assertEqual(['transition-colors'], rules('.a { @apply transition-colors; }', 'x.scss'))
+        for name in ('transition-none', 'transition-panel', 'page-transition', 'transition-[var(--cedar-x)]'):
+            self.assertEqual([], rules(f'<div class="{name}"></div>'), name)
+
     def test_imperative_bulk_style_writes_fail_closed(self):
         for source in ("el.setAttribute('style', css)", "Object.assign(el.style, theme)",
                        "el.style[name] = value", "el.style.cssText = css", "@HostBinding('style') theme"):

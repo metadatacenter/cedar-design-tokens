@@ -65,6 +65,24 @@ test('the properties reach a shadow root as well as a document', () => {
   assert.match(css, /:root,\s*\n?:host\s*\{/);
 });
 
+test('a shadow root relays each inherited token and falls back to its compiled value', () => {
+  const relay = sass.compileString("@use 'custom-properties'; @include custom-properties.inherit;", {
+    loadPaths: [join(root, 'scss')],
+  }).css;
+  const [, host, children] = relay.match(/^:host \{([^}]*)\}\s*:host > \* \{([^}]*)\}$/m);
+  const declared = (block) =>
+    new Map([...block.matchAll(/(--[\w-]+): ([^;]+);/g)].map(([, name, value]) => [name, value]));
+  for (const [name, value] of expected) {
+    const inherited = name.replace('--cedar-', '--_cedar-in-');
+    assert.equal(declared(host).get(inherited), `var(${name}, ${value})`);
+    assert.equal(declared(children).get(name), `var(${inherited})`);
+  }
+  assert.equal(declared(host).size, expected.size);
+  assert.equal(declared(children).size, expected.size);
+  // A public name declared on the host element would hide what an ancestor sets.
+  assert.doesNotMatch(host, /^\s*--cedar-/m);
+});
+
 test('defaults do not shadow the public compact-control override names', () => {
   for (const key of ['height', 'font-size', 'line-height', 'radius', 'border', 'focus', 'error']) {
     assert.doesNotMatch(css, new RegExp(`--cedar-control-${key}\\s*:`));

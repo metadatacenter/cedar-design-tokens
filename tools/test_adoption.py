@@ -444,11 +444,14 @@ class AdoptionTest(unittest.TestCase):
         self.assertTrue(any(r['rule'] == 'token-override' for r in check.scan_styles(self.repo, 2)))
         self.assertTrue(any(r['rule'] == 'unknown-variable' for r in check.scan_styles(self.repo, 2)))
         (self.repo / 'package.json').write_text('{"name":"cedar-embeddable-value-constraint-designer"}')
-        # The picker renders into its own shadow root, which must carry the shared focus ring.
+        # The picker renders into its own shadow root, which must carry the shared root contracts.
+        root = ''.join(f"@use '@org.metadatacenter/cedar-design-tokens/{module}';\n"
+                       for module in ('base', 'controls', 'icon-contract', 'motion'))
+        root += ('@include base.document;\n@include controls.focus-states;\n'
+                 '@include icon-contract.styles;\n@include motion.reduced-motion;\n')
         (self.repo / 'src/app/cedar-embeddable-term-picker.ts').write_text(
-            "@Component({ styleUrl: './focus.scss', encapsulation: ViewEncapsulation.ShadowDom })")
-        (self.repo / 'src/app/focus.scss').write_text(
-            "@use '@org.metadatacenter/cedar-design-tokens/controls';\n@include controls.focus-states;")
+            "@Component({ styleUrl: './root.scss', encapsulation: ViewEncapsulation.ShadowDom })")
+        (self.repo / 'src/app/root.scss').write_text(root)
         # A public property is read through a private one and never declared, so a theme an ancestor
         # sets reaches the picker. The shared role follows the private property.
         self.assertEqual([], list(check.scan_styles(self.repo, 2)))
@@ -467,11 +470,10 @@ class AdoptionTest(unittest.TestCase):
         adapter.write_text('a { --cedar-color-primary: var(--cetp-color-primary); }')
         self.assertTrue(any(r['rule'] == 'token-override' for r in check.scan_styles(self.repo, 2)))
         # The public names are the picker's alone: another file reading one still reads an unknown name.
-        (self.repo / 'src/app/focus.scss').write_text(
-            "@use '@org.metadatacenter/cedar-design-tokens/controls';\n@include controls.focus-states;\n"
-            'b { color: var(--cetp-color-primary, var(--cedar-color-primary)); }')
+        (self.repo / 'src/app/root.scss').write_text(
+            root + 'b { color: var(--cetp-color-primary, var(--cedar-color-primary)); }')
         adapter.write_text(bridge)
-        self.assertTrue(any(r['rule'] == 'unknown-variable' and r['file'].endswith('focus.scss')
+        self.assertTrue(any(r['rule'] == 'unknown-variable' and r['file'].endswith('root.scss')
                             for r in check.scan_styles(self.repo, 2)))
 
     def test_runtime_token_writes_are_unconditionally_rejected(self):

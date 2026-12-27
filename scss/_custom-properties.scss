@@ -1,15 +1,44 @@
-// Declares every shared token as a `--cedar-` custom property wherever it is included. A component
-// that renders in its own shadow root includes this on `:host`, so the shared recipes it uses
-// resolve without depending on the embedding page. `css/custom-properties.scss` uses the same mixin
-// to emit `custom-properties.css`.
+// Declares every shared token as a `--cedar-` custom property wherever it is included. An application
+// or a page that owns its document includes `declare` once, at its root. `css/custom-properties.scss`
+// uses the same mixin to emit `custom-properties.css`.
+@use 'sass:map';
 @use 'sass:meta';
 @use 'tokens';
 
-@mixin declare {
+// `meta.inspect` keeps the quotes around a font family whose name has a space in it.
+@function -scalars() {
+  $scalars: ();
   @each $name, $value in meta.module-variables('tokens') {
     @if meta.type-of($value) != 'map' and $name != 'font-family-string' {
-      // `meta.inspect` keeps the quotes around a font family whose name has a space in it.
-      --cedar-#{$name}: #{meta.inspect($value)};
+      $scalars: map.set($scalars, $name, meta.inspect($value));
+    }
+  }
+  @return $scalars;
+}
+
+@mixin declare {
+  @each $name, $value in -scalars() {
+    --cedar-#{$name}: #{$value};
+  }
+}
+
+// The same tokens for a component that renders into its own shadow root, included at the top level of
+// that root's stylesheet. Declared on `:host`, a token would hide the value an embedding page sets on
+// any ancestor. Here the host element reads each inherited value into a private property, with the
+// compiled token as the fallback, and the root's own children take the public name from it. A
+// property cannot read its inherited value under its own name, which is why this takes two steps.
+//
+// The host element itself keeps what it inherits, so a rule on `:host` that reads a token states its
+// fallback, as in `var(--cedar-font-size, #{tokens.$font-size})`.
+@mixin inherit {
+  :host {
+    @each $name, $value in -scalars() {
+      --_cedar-in-#{$name}: var(--cedar-#{$name}, #{$value});
+    }
+  }
+  :host > * {
+    @each $name, $value in -scalars() {
+      --cedar-#{$name}: var(--_cedar-in-#{$name});
     }
   }
 }

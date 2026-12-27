@@ -13,6 +13,21 @@ ADAPTERS = {'src/app/icon.ts', 'src/app/shared/components/icon/icon.component.ts
 BRAND_HASH = '374d3ed39286496c1239a9f0f9bbaec1622e2996915c6eed6a7ea45572a1f5c3'
 
 
+def in_prose(source, position):
+    """Whether a mark is a word of a sentence, as in a legend that explains a table's marks. A mark
+    that labels a control, or that assistive technology is told to skip, is an icon wherever it sits."""
+    paragraph = None
+    for tag in re.finditer(r'<(/?)p\b[^>]*>', source[:position]):
+        paragraph = None if tag[1] else tag.end()
+    if paragraph is None:
+        return False
+    before = source[paragraph:position]
+    opened = re.findall(r'<[\w-]+\b[^>]*>', before)
+    if opened and re.search(r'^<(?:button|a)\b|\baria-hidden\b', opened[-1]) and not re.search(r'</[\w-]+>[^<]*$', before):
+        return False
+    return bool(re.search(r'\w+\s+\w+', re.sub(r'<[^>]*>', ' ', before)))
+
+
 def violations(path, source):
     source = re.sub(r'/\*.*?\*/|<!--.*?-->|(?m:^[ \t]*//[^\n]*)', lambda m: '\n' * m[0].count('\n'), source, flags=re.S)
     for match in re.finditer(r'<svg\b[^>]*>[\s\S]*?</svg>', source):
@@ -34,7 +49,9 @@ def violations(path, source):
         name = re.search(r'(?<![\w\[])\b(?:name|key|cedarIcon)="([^"{}]+)"', match[0])
         if name and name[1] not in NAMES:
             yield match.start(), 'unknown-icon', name[1]
-    for match in re.finditer(r'[×✕▾▸▴＋✓]', source):
+    for match in re.finditer(r'[×✕▾▸▴＋✓▼▲◀▶◂✖✗✘✔]', source):
+        if match[0] in '✖✗✘✔' and in_prose(source, match.start()):
+            continue
         yield match.start(), 'text-icon', 'Use a shared semantic SVG instead of a text glyph'
 
 

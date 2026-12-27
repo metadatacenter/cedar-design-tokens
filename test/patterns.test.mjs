@@ -1,12 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as sass from 'sass';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { bareRoles, compiled, rolesOf, tokens } from './roles.mjs';
 
-const roles = new Set(
-  [...readFileSync('dist/custom-properties.css', 'utf8').matchAll(/(--cedar-[\w-]+)\s*:/g)].map((m) => m[1]),
-);
+const roles = new Set(tokens.keys());
 const hosts = JSON.parse(readFileSync('tools/host-properties.json', 'utf8'));
 const names = [
   'validation-summary',
@@ -53,25 +51,54 @@ const names = [
 ];
 for (const name of names) {
   test(`${name} uses registered shared roles and stays opt-in`, () => {
-    const css = sass.compileString(`@use 'patterns'; .consumer { @include patterns.${name}; }`, {
-      loadPaths: ['scss'],
-    }).css;
+    const css = rolesOf(compiled(`@use 'patterns'; .consumer { @include patterns.${name}; }`));
     for (const role of css.matchAll(/var\((--cedar-[\w-]+)/g))
       assert.ok(roles.has(role[1]) || Object.hasOwn(hosts, role[1].slice(2)), `Unknown role: ${role[1]}`);
     assert.match(css, /^\.consumer/);
-    // The menu recipes, and the filter popover built on the menu surface, carry the menu text's fallbacks.
-    if (!name.startsWith('menu-') && name !== 'filter-popover') assert.doesNotMatch(css, /#(?:[\da-f]{3})\b|rgb\(/i);
+    assert.doesNotMatch(css, /#(?:[\da-f]{3}){1,2}\b|rgba?\(/i, 'A colour other than a compiled fallback');
   });
 }
+// CEE's shadow roots and any other root that declares no tokens draw these recipes too.
+for (const module of ['patterns', 'controls']) {
+  test(`every ${module} recipe reads each shared role with its compiled fallback`, () => {
+    const source = readFileSync(`scss/_${module}.scss`, 'utf8');
+    const recipes = [...source.matchAll(/^@mixin ([a-z][\w-]*)(\(\$tone\))?/gm)];
+    assert.ok(recipes.length > 10);
+    for (const [, name, required] of recipes) {
+      const css = compiled(`@use '${module}'; .consumer { @include ${module}.${name}${required ? '(error)' : ''}; }`);
+      assert.deepEqual(bareRoles(css), [], name);
+      // The fallback is the token's own value, so a standalone root matches one that declares it.
+      for (const [name, value] of tokens)
+        for (const use of rolesOf(css).matchAll(new RegExp(`var\\(${name},([^)]*)\\)`, 'g')))
+          assert.fail(`${use[0]} falls back to something other than ${value}`);
+    }
+  });
+}
+
+test('variants of a recipe carry the fallbacks too', () => {
+  for (const include of [
+    'notice(error, $boxed: true)',
+    'notice(warning)',
+    'notice(success)',
+    'scrollbar(inset)',
+    'icon-button(default)',
+    'field-label(body)',
+    'breadcrumbs(heading)',
+    'relative-text-line(small)',
+  ])
+    assert.deepEqual(bareRoles(compiled(`@use 'patterns'; a { @include patterns.${include}; }`)), [], include);
+  for (const name of ['selection-tint', 'search-match-tint', 'action-hover-tint', 'drag-selection-tint'])
+    assert.deepEqual(bareRoles(compiled(`@use 'patterns'; a { background: patterns.${name}(); }`)), [], name);
+});
+
 test('recipes emit nothing until used', () => {
-  assert.equal(sass.compileString("@use 'patterns';", { loadPaths: ['scss'] }).css, '');
+  assert.equal(rolesOf(compiled("@use 'patterns';")), '');
 });
 
 test('host-derived tint recipes retain distinct semantic entry points and the existing blend', () => {
   for (const name of ['selection-tint', 'search-match-tint', 'action-hover-tint', 'term-picker-release-panel-tint']) {
     const compile = (argument) =>
-      sass.compileString(`@use 'patterns'; a { background: patterns.${name}(${argument}); }`, { loadPaths: ['scss'] })
-        .css;
+      rolesOf(compiled(`@use 'patterns'; a { background: patterns.${name}(${argument}); }`));
     assert.match(compile(''), /color-mix\(in srgb, var\(--cedar-color-primary\) 12%, #ffffff\)/);
     assert.match(compile('var(--host-primary)'), /color-mix\(in srgb, var\(--host-primary\) 12%, #ffffff\)/);
   }
@@ -79,9 +106,7 @@ test('host-derived tint recipes retain distinct semantic entry points and the ex
 
 test('drag selection remains a translucent overlay and accepts a host primary', () => {
   for (const primary of ['', 'var(--host-primary)']) {
-    const css = sass.compileString(`@use 'patterns'; .drag { background: patterns.drag-selection-tint(${primary}); }`, {
-      loadPaths: ['scss'],
-    }).css;
+    const css = rolesOf(compiled(`@use 'patterns'; .drag { background: patterns.drag-selection-tint(${primary}); }`));
     assert.equal(
       css,
       `.drag {\n  background: color-mix(in srgb, ${primary || 'var(--cedar-color-primary)'} 13%, transparent);\n}`,
@@ -90,10 +115,7 @@ test('drag selection remains a translucent overlay and accepts a host primary', 
 });
 
 test('relative lines preserve inherited type scaling and reserve only an explicitly requested line', () => {
-  const compile = (args) =>
-    sass.compileString(`@use 'patterns'; a { @include patterns.relative-text-line(${args}); }`, {
-      loadPaths: ['scss'],
-    }).css;
+  const compile = (args) => rolesOf(compiled(`@use 'patterns'; a { @include patterns.relative-text-line(${args}); }`));
   for (const size of ['body', 'small']) {
     assert.match(compile(`$size: ${size}`), /line-height: 1.5;/);
     assert.doesNotMatch(compile(`$size: ${size}`), /(?:^|[;{}])\s*height:/);
@@ -103,10 +125,7 @@ test('relative lines preserve inherited type scaling and reserve only an explici
 });
 
 test('a possible selection keeps the selected outline geometry and host color', () => {
-  const compile = (args) =>
-    sass.compileString(`@use 'patterns'; a { @include patterns.selected-outline(${args}); }`, {
-      loadPaths: ['scss'],
-    }).css;
+  const compile = (args) => rolesOf(compiled(`@use 'patterns'; a { @include patterns.selected-outline(${args}); }`));
   assert.equal(compile('$style: dashed'), compile('').replace('1px solid', '1px dashed'));
   assert.match(compile('$color: var(--host-color), $style: dashed'), /1px dashed var\(--host-color\)/);
   assert.throws(() => compile('$style: double'), /Selected outline style must be solid or dashed/);
@@ -114,10 +133,7 @@ test('a possible selection keeps the selected outline geometry and host color', 
 
 for (const name of ['field-label', 'field-help', 'field-error']) {
   test(`${name} body variant preserves the default recipe except its type role`, () => {
-    const compile = (args) =>
-      sass.compileString(`@use 'patterns'; .consumer { @include patterns.${name}${args}; }`, {
-        loadPaths: ['scss'],
-      }).css;
+    const compile = (args) => rolesOf(compiled(`@use 'patterns'; .consumer { @include patterns.${name}${args}; }`));
     const defaultCss = compile('');
     assert.equal(compile('($size: small)'), defaultCss);
     assert.equal(
@@ -150,42 +166,31 @@ test('offline checker recognizes exactly the generated roles and host overrides'
 });
 
 test('Info descriptions resize vertically without allowing width changes', () => {
-  const css = sass.compileString("@use 'patterns'; .description { @include patterns.info-description-resize; }", {
-    loadPaths: ['scss'],
-  }).css;
+  const css = rolesOf(compiled("@use 'patterns'; .description { @include patterns.info-description-resize; }"));
   assert.match(css, /resize: vertical;/);
 });
 
 test('dialog content can own padding while retaining the shared surface', () => {
-  const compile = (args) =>
-    sass.compileString(`@use 'patterns'; .dialog { @include patterns.dialog-surface${args}; }`, {
-      loadPaths: ['scss'],
-    }).css;
+  const compile = (args) => rolesOf(compiled(`@use 'patterns'; .dialog { @include patterns.dialog-surface${args}; }`));
   assert.equal(compile('($padding: 0)'), compile('').replace('padding: var(--cedar-space-6);', 'padding: 0;'));
 });
 
 test('dialog placement and overlay anchor modals near the top of the viewport and compile dialog.css', () => {
-  const placement = sass.compileString(`@use 'patterns'; dialog { @include patterns.dialog-placement; }`, {
-    loadPaths: ['scss'],
-  }).css;
+  const placement = rolesOf(compiled(`@use 'patterns'; dialog { @include patterns.dialog-placement; }`));
   assert.match(placement, /margin-block: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) auto;/);
   assert.match(placement, /margin-inline: auto;/);
   assert.match(placement, /max-height: calc\(100dvh - 2 \* clamp\(var\(--cedar-space-2\), 5dvh, 40px\)\);/);
-  const overlay = sass.compileString(`@use 'patterns'; .backdrop { @include patterns.dialog-overlay; }`, {
-    loadPaths: ['scss'],
-  }).css;
+  const overlay = rolesOf(compiled(`@use 'patterns'; .backdrop { @include patterns.dialog-overlay; }`));
   assert.match(overlay, /align-items: flex-start;/);
   assert.match(overlay, /padding: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) var\(--cedar-space-4\);/);
-  const plain = readFileSync('dist/dialog.css', 'utf8');
+  const plain = rolesOf(readFileSync('dist/dialog.css', 'utf8'));
   assert.match(plain, /margin-block: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) auto;/);
   assert.match(plain, /background: var\(--cedar-dialog-backdrop\);/);
 });
 
 for (const name of ['specification-box', 'specification-separator', 'specification-link']) {
   test(`${name} has registered host-overridable roles with standalone fallbacks`, () => {
-    const css = sass.compileString(`@use 'patterns'; .reader { @include patterns.${name}; }`, {
-      loadPaths: ['scss'],
-    }).css;
+    const css = rolesOf(compiled(`@use 'patterns'; .reader { @include patterns.${name}; }`));
     for (const role of css.matchAll(/var\((--cedar-[\w-]+)/g)) {
       assert.ok(roles.has(role[1]) || role[1].replace('--', '') in hosts, role[1]);
     }
@@ -199,9 +204,7 @@ for (const name of ['specification-box', 'specification-separator', 'specificati
 }
 
 test('a required mark is raised without enlarging the line box of its label', () => {
-  const css = sass.compileString(`@use 'patterns'; sup { @include patterns.required-mark; }`, {
-    loadPaths: ['scss'],
-  }).css;
+  const css = rolesOf(compiled(`@use 'patterns'; sup { @include patterns.required-mark; }`));
   assert.match(css, /line-height: 0/);
   assert.match(css, /vertical-align: baseline/);
   assert.match(css, /position: relative/);
@@ -209,10 +212,7 @@ test('a required mark is raised without enlarging the line box of its label', ()
 });
 
 test('breadcrumbs take the large size only when they head a listing, at one weight', () => {
-  const compile = (args) =>
-    sass.compileString(`@use 'patterns'; nav { @include patterns.breadcrumbs${args}; }`, {
-      loadPaths: ['scss'],
-    }).css;
+  const compile = (args) => rolesOf(compiled(`@use 'patterns'; nav { @include patterns.breadcrumbs${args}; }`));
   assert.doesNotMatch(compile(''), /font-size/);
   assert.match(compile('($size: heading)'), /font-size: var\(--cedar-font-size-large\)/);
   assert.doesNotMatch(compile(''), /font-weight/);
@@ -220,17 +220,16 @@ test('breadcrumbs take the large size only when they head a listing, at one weig
 });
 
 test('resource cards share one minimum width and clamp names to two lines', () => {
-  const css = sass.compileString(
-    `@use 'patterns'; ul { @include patterns.resource-grid; } li { @include patterns.resource-card-name; }`,
-    { loadPaths: ['scss'] },
-  ).css;
+  const css = rolesOf(
+    compiled(`@use 'patterns'; ul { @include patterns.resource-grid; } li { @include patterns.resource-card-name; }`),
+  );
   assert.match(css, /minmax\(min\(100%, 190px\), 1fr\)/);
   assert.match(css, /-webkit-line-clamp: 2/);
   assert.match(css, /line-height: var\(--cedar-control-line-height-default\)/);
   assert.match(css, /max-height: calc\(2 \* var\(--cedar-control-line-height-default\)\)/);
 });
 
-const patterns = (source) => sass.compileString(`@use 'patterns'; ${source}`, { loadPaths: ['scss'] }).css;
+const patterns = (source) => rolesOf(compiled(`@use 'patterns'; ${source}`));
 
 test('a resource card has a minimum height and grows with a closing line that wraps', () => {
   const card = patterns('li { @include patterns.resource-card; }');
@@ -309,14 +308,14 @@ test('a selected item is outlined inside its border and an invalid card just out
     patterns('a { @include patterns.selected-frame; }').trim(),
     'a {\n  box-shadow: inset 0 0 0 1px var(--cedar-color-primary);\n}',
   );
-  // A root that never declares the tokens passes the colour with its fallback.
+  // A root that lets its host set the colour passes that property.
   assert.equal(
-    patterns('a { @include patterns.selected-frame(var(--cedar-color-primary, #0f7686)); }').trim(),
-    'a {\n  box-shadow: inset 0 0 0 1px var(--cedar-color-primary, #0f7686);\n}',
+    patterns('a { @include patterns.selected-frame(var(--host-color)); }').trim(),
+    'a {\n  box-shadow: inset 0 0 0 1px var(--host-color);\n}',
   );
   assert.equal(
-    patterns('a { @include patterns.selected-outline(var(--cedar-color-primary, #0f7686)); }').trim(),
-    'a {\n  outline: 1px solid var(--cedar-color-primary, #0f7686);\n  outline-offset: -1px;\n}',
+    patterns('a { @include patterns.selected-outline(var(--host-color)); }').trim(),
+    'a {\n  outline: 1px solid var(--host-color);\n  outline-offset: -1px;\n}',
   );
   assert.equal(
     patterns('a { @include patterns.invalid-outline; }').trim(),
@@ -332,7 +331,7 @@ test("a resource card's type icon sits in an icon slot", () => {
 });
 
 test('a tooltip keeps the shared surface in a shadow root whose host declares no properties', () => {
-  const css = patterns('a { @include patterns.tooltip-surface; }');
+  const css = compiled("@use 'patterns'; a { @include patterns.tooltip-surface; }");
   assert.match(css, /background: var\(--cedar-surface-raised, #ffffff\)/);
   assert.match(css, /color: var\(--cedar-text-primary, rgba\(0, 0, 0, 0\.87\)\)/);
   assert.match(css, /border: 1px solid var\(--cedar-border-rule, #d7e0df\)/);
@@ -348,9 +347,7 @@ test('the spinner turns its own keyframes and draws its arc in the theme colour'
 });
 
 test('a Material menu item takes the shared inline inset whichever stylesheet comes later', () => {
-  const css = sass.compileString(`@use 'patterns'; .item { @include patterns.menu-item; }`, {
-    loadPaths: ['scss'],
-  }).css;
+  const css = rolesOf(compiled(`@use 'patterns'; .item { @include patterns.menu-item; }`));
   for (const side of ['leading', 'trailing', 'with-icon-leading', 'with-icon-trailing'])
     assert.match(css, new RegExp(`--mat-menu-item-${side}-spacing: var\\(--cedar-space-3\\)`));
   assert.match(css, /padding: var\(--cedar-space-2\) var\(--cedar-space-3\)/);
@@ -396,7 +393,7 @@ test('scrollbar recipe guards standard properties so Chromium keeps custom webki
 });
 
 test('only the open tab takes the theme colour; a hovered tab darkens over a rule-coloured line', () => {
-  const css = sass.compileString(`@use 'patterns'; .tab { @include patterns.tab; }`, { loadPaths: ['scss'] }).css;
+  const css = rolesOf(compiled(`@use 'patterns'; .tab { @include patterns.tab; }`));
   const rule = (selector) => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
