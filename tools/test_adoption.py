@@ -455,6 +455,10 @@ class AdoptionTest(unittest.TestCase):
         # A public property is read through a private one and never declared, so a theme an ancestor
         # sets reaches the picker. The shared role follows the private property.
         self.assertEqual([], list(check.scan_styles(self.repo, 2)))
+        # The retired standalone package holds the same stylesheet, and its CI still runs the check.
+        (self.repo / 'package.json').write_text('{"name":"cedar-embeddable-term-picker"}')
+        self.assertEqual([], list(check.scan_styles(self.repo, 2)))
+        (self.repo / 'package.json').write_text('{"name":"cedar-embeddable-value-constraint-designer"}')
         # The derived type steps follow the host's base size, so headings scale with it.
         adapter.write_text(tokens + 'a { --_cetp-font-size: var(--cetp-font-size, #{tokens.$font-size}); '
                            '--_cetp-font-size-large: calc(var(--_cetp-font-size) + 4px); '
