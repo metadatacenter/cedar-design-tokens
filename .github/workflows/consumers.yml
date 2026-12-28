@@ -39,19 +39,19 @@ jobs:
           - repo: cedar-embeddable-editor
             directory: .
             shard: 1
-            command: npm run build:production && npm --prefix visual run bundle && npm run test:unit:ci && npm run test:visual:prebuilt
+            command: npm run build:production && npm --prefix visual ci && npm --prefix visual run bundle && npm run test:unit:ci && npm run test:visual:prebuilt
           - repo: cedar-embeddable-editor
             directory: .
             shard: 2
-            command: npm run build:production && npm --prefix visual run bundle && npm run test:visual:prebuilt
+            command: npm run build:production && npm --prefix visual ci && npm --prefix visual run bundle && npm run test:visual:prebuilt
           - repo: cedar-embeddable-editor
             directory: .
             shard: 3
-            command: npm run build:production && npm --prefix visual run bundle && npm run test:visual:prebuilt
+            command: npm run build:production && npm --prefix visual ci && npm --prefix visual run bundle && npm run test:visual:prebuilt
           - repo: cedar-embeddable-editor
             directory: .
             shard: 4
-            command: npm run build:production && npm --prefix visual run bundle && npm run test:visual:prebuilt
+            command: npm run build:production && npm --prefix visual ci && npm --prefix visual run bundle && npm run test:visual:prebuilt
           - repo: cedar-embeddable-designer
             directory: .
             command: npm test && npm run dist && npm run test:visual
