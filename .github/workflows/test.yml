@@ -30,10 +30,10 @@ jobs:
 
       # Pinned to the version in .nvmrc, which is the version every consuming
       # repository runs.
-      - name: Use Node.js 24
+      - name: Use Node.js 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
           cache: npm
           cache-dependency-path: package-lock.json
 

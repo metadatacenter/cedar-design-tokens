@@ -111,7 +111,7 @@ jobs:
           architecture: x64
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
       - name: Build and pack the candidate without publishing
         working-directory: tokens
         run: |
