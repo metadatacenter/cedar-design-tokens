@@ -112,7 +112,7 @@
     "surfaces:defaults": "node tools/build-surface-defaults.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "lucide-static": "1.69.0",
     "prettier": "^3.10.1",
     "sass": "^1.108.2"
