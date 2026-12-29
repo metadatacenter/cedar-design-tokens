@@ -48,6 +48,8 @@ test('settings dialog actions follow theme states without fixed content height',
   assert.match(css, /font-weight: var\(--cedar-font-weight-medium/);
   assert.match(css, /top: clamp\(var\(--cedar-space-2, 8px\), 5dvh, 40px\);/);
   assert.match(css, /transform: translateX\(-50%\);/);
+  assert.match(css, /@media \(max-height: 360px\)[\s\S]*\.settings \.settings-dialog-panel[\s\S]*overflow-y: auto;/);
+  assert.match(css, /@media \(max-height: 360px\)[\s\S]*\.settings \.settings-dialog-header[\s\S]*position: static;/);
   assert.doesNotMatch(rolesOf(css), /#[0-9a-f]{3,8}\b/i);
 });
 

@@ -127,10 +127,11 @@ $-settings-badge-size: 40px;
     width: 100%;
     max-height: calc(100dvh - 2 * #{patterns.$dialog-top-offset});
     overflow: hidden;
-    @media (max-width: 600px) {
+    @media (max-width: 600px), (max-height: #{patterns.$short-viewport-height}) {
       top: var(--cedar-space-2);
       max-height: calc(100dvh - 2 * var(--cedar-space-2));
     }
+    @include patterns.dialog-short-viewport('.settings-dialog-content');
   }
   .settings-dialog-header,
   .settings-dialog-footer {
@@ -141,6 +142,9 @@ $-settings-badge-size: 40px;
     background: var(--cedar-surface-raised);
     border-color: var(--cedar-border-rule);
     z-index: var(--cedar-layer-sticky);
+    @media (max-height: #{patterns.$short-viewport-height}) {
+      position: static;
+    }
   }
   .settings-dialog-header {
     position: sticky;

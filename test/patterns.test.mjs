@@ -180,9 +180,18 @@ test('dialog placement and overlay anchor modals near the top of the viewport an
   assert.match(placement, /margin-block: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) auto;/);
   assert.match(placement, /margin-inline: auto;/);
   assert.match(placement, /max-height: calc\(100dvh - 2 \* clamp\(var\(--cedar-space-2\), 5dvh, 40px\)\);/);
+  assert.match(placement, /@media \(max-width: 600px\), \(max-height: 360px\)/);
+  const short = rolesOf(
+    compiled(`@use 'patterns'; dialog { @include patterns.dialog-short-viewport('.dialog-body'); }`),
+  );
+  assert.match(short, /@media \(max-height: 360px\)/);
+  assert.match(short, /display: block;/);
+  assert.match(short, /overflow-y: auto;/);
+  assert.match(short, /dialog \.dialog-body[\s\S]*overflow: visible;[\s\S]*max-height: none;/);
   const overlay = rolesOf(compiled(`@use 'patterns'; .backdrop { @include patterns.dialog-overlay; }`));
   assert.match(overlay, /align-items: flex-start;/);
   assert.match(overlay, /padding: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) var\(--cedar-space-4\);/);
+  assert.match(overlay, /@media \(max-width: 600px\), \(max-height: 360px\)/);
   const plain = rolesOf(readFileSync('dist/dialog.css', 'utf8'));
   assert.match(plain, /margin-block: clamp\(var\(--cedar-space-2\), 5dvh, 40px\) auto;/);
   assert.match(plain, /background: var\(--cedar-dialog-backdrop\);/);

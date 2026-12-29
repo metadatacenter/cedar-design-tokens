@@ -62,6 +62,10 @@
 // windows, tightening on short screens so content stays reachable and scrolls within the dialog.
 $dialog-top-offset: clamp(var(--cedar-space-2, #{tokens.$space-2}), 5dvh, 40px);
 
+// Viewport height below which zoomed screens (such as 400% zoom) cannot pin dialog chrome
+// without starving the scrolling body.
+$short-viewport-height: 360px;
+
 @mixin dialog-surface($padding: var(--cedar-space-6, #{tokens.$space-6})) {
   border: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
   border-radius: var(--cedar-radius, #{tokens.$radius});
@@ -79,9 +83,25 @@ $dialog-top-offset: clamp(var(--cedar-space-2, #{tokens.$space-2}), 5dvh, 40px);
   margin-block: #{$dialog-top-offset} auto;
   margin-inline: auto;
   max-height: calc(100dvh - 2 * #{$dialog-top-offset});
-  @media (max-width: 600px) {
+  @media (max-width: 600px), (max-height: #{$short-viewport-height}) {
     margin-block: var(--cedar-space-2, #{tokens.$space-2}) auto;
     max-height: calc(100dvh - 2 * var(--cedar-space-2, #{tokens.$space-2}));
+  }
+}
+
+// On short (400%-zoom) viewports, scroll a flex-column dialog as one container so pinned headers
+// and footers do not starve the body. Pass `$body` to release an inner scrolling region.
+@mixin dialog-short-viewport($body: null) {
+  @media (max-height: #{$short-viewport-height}) {
+    display: block;
+    overflow-y: auto;
+    @if $body {
+      #{$body} {
+        overflow: visible;
+        max-height: none;
+        flex: none;
+      }
+    }
   }
 }
 
@@ -96,7 +116,7 @@ $dialog-top-offset: clamp(var(--cedar-space-2, #{tokens.$space-2}), 5dvh, 40px);
   justify-content: center;
   box-sizing: border-box;
   padding: #{$dialog-top-offset} var(--cedar-space-4, #{tokens.$space-4});
-  @media (max-width: 600px) {
+  @media (max-width: 600px), (max-height: #{$short-viewport-height}) {
     padding: var(--cedar-space-2, #{tokens.$space-2});
   }
 }
