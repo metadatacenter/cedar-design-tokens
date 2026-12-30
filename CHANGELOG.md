@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `authoring.settings-dialog` releases the pinned header in a window no taller than 360px. The
+  short-window rule came before the header's `position: sticky` at the same specificity, so the
+  header stayed pinned at 400% zoom.
 - `spacing` no longer holds `$designer-library-badge-size`, `$designer-drag-indicator-size` and
   `$designer-divider-grip-height`. The Library Sidebar stopped listing the template's own fields, and
   nothing else used them.

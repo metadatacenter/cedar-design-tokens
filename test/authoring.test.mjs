@@ -53,6 +53,37 @@ test('settings dialog actions follow theme states without fixed content height',
   assert.doesNotMatch(rolesOf(css), /#[0-9a-f]{3,8}\b/i);
 });
 
+// The value a property takes on an element matched by `selector` at one specificity, applying the
+// rules of the compiled sheet in source order, as the cascade does when specificity ties. A rule
+// inside `@media` applies only when `matches` accepts its condition.
+const cascaded = (css, selector, property, matches) => {
+  let value;
+  const visit = (block, applies) => {
+    for (const [, prelude, body] of block.matchAll(/([^{}]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g)) {
+      const head = prelude.trim();
+      if (head.startsWith('@media')) {
+        visit(body, applies && matches(head));
+      } else if (applies && head.split(',').some((s) => s.trim() === selector)) {
+        for (const [, v] of body.matchAll(new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`, 'g'))) {
+          value = v.trim();
+        }
+      }
+    }
+  };
+  visit(css, true);
+  return value;
+};
+
+test('the settings dialog header stays pinned except in a short window, where it scrolls away', () => {
+  const css = compile('.settings { @include authoring.settings-dialog; }');
+  const header = '.settings .settings-dialog-header';
+  const tall = () => false;
+  const short = (media) => media.includes('max-height: 360px');
+  assert.equal(cascaded(css, header, 'position', tall), 'sticky');
+  assert.equal(cascaded(css, header, 'top', tall), '0');
+  assert.equal(cascaded(css, header, 'position', short), 'static');
+});
+
 test('a compact text area centres one line where a compact input does, and grows by lines', () => {
   const css = compile('textarea { @include authoring.compact-text-area; }');
   assert.match(css, /min-height: var\(--cedar-control-height, var\(--cedar-control-height-default\)\)/);

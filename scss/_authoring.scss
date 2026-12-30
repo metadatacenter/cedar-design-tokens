@@ -142,14 +142,16 @@ $-settings-badge-size: 40px;
     background: var(--cedar-surface-raised);
     border-color: var(--cedar-border-rule);
     z-index: var(--cedar-layer-sticky);
-    @media (max-height: #{patterns.$short-viewport-height}) {
-      position: static;
-    }
   }
+  // A short window cannot pin the header beside the content. The media rule follows the sticky
+  // declaration because both have the same specificity.
   .settings-dialog-header {
     position: sticky;
     top: 0;
     border-bottom-width: 1px;
+    @media (max-height: #{patterns.$short-viewport-height}) {
+      position: static;
+    }
   }
   .settings-dialog-footer {
     justify-content: flex-end;
