@@ -286,6 +286,39 @@ test.describe('recorded exceptions', () => {
   });
 });
 
+test.describe('a line of text in a text box', () => {
+  // The box gives its text 120px however its width is stated, with unequal padding for an icon.
+  const box = (sizing, attributes) =>
+    `<input aria-label="Person" ${attributes} style="box-sizing: ${sizing}; ` +
+    `width: ${sizing === 'border-box' ? 180 : 120}px; padding: 0 10px 0 46px; border: 2px solid #767676; font: 16px monospace">`;
+  const clipped = (report) => report.failures.filter((failure) => failure.startsWith('clipped'));
+  const width = (page) =>
+    page.evaluate(() => {
+      const line = document.createElement('span');
+      line.style.cssText = 'font: 16px monospace; position: absolute; white-space: pre';
+      line.textContent = 'x'.repeat(100);
+      document.body.append(line);
+      const each = line.getBoundingClientRect().width / 100;
+      line.remove();
+      return each;
+    });
+
+  for (const sizing of ['border-box', 'content-box'])
+    for (const kind of ['placeholder', 'value'])
+      test(`takes the padding off once for a ${kind} in a ${sizing}`, async ({ page }) => {
+        await open(page, 'reflow', '');
+        const fits = Math.floor(120 / (await width(page)));
+        const show = (count) =>
+          open(page, 'reflow', box(sizing, kind === 'value' ? `readonly value="${'x'.repeat(count)}"` : `placeholder="${'x'.repeat(count)}"`));
+        await show(fits);
+        expect(clipped(await measure(page, { check: 'reflow', state: STATE }))).toEqual([]);
+        await show(fits + 1);
+        expect(clipped(await measure(page, { check: 'reflow', state: STATE }))).toEqual([
+          expect.stringMatching(/^clipped: input "Person" \(its (placeholder|value) "x+" needs \d+px of 120px\)$/),
+        ]);
+      });
+});
+
 test.describe('placeholder contrast', () => {
   const field = (colour) => [
     '<input aria-label="Search" placeholder="Search">',

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The layout checks take a text box's padding off its width once. Chromium and Firefox leave the
+  padding out of a text box's `clientWidth`, and the check subtracted it again, so a placeholder or
+  a read-only value that fitted could be reported as cut off.
 - `authoring.settings-dialog` releases the pinned header in a window no taller than 360px. The
   short-window rule came before the header's `position: sticky` at the same specificity, so the
   header stayed pinned at 400% zoom.
