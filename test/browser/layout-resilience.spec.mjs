@@ -309,7 +309,14 @@ test.describe('a line of text in a text box', () => {
         await open(page, 'reflow', '');
         const fits = Math.floor(120 / (await width(page)));
         const show = (count) =>
-          open(page, 'reflow', box(sizing, kind === 'value' ? `readonly value="${'x'.repeat(count)}"` : `placeholder="${'x'.repeat(count)}"`));
+          open(
+            page,
+            'reflow',
+            box(
+              sizing,
+              kind === 'value' ? `readonly value="${'x'.repeat(count)}"` : `placeholder="${'x'.repeat(count)}"`,
+            ),
+          );
         await show(fits);
         expect(clipped(await measure(page, { check: 'reflow', state: STATE }))).toEqual([]);
         await show(fits + 1);
