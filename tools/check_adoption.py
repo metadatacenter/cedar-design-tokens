@@ -239,12 +239,11 @@ CETP_PUBLIC = {'--cetp-' + host for host in CETP_ROLES.values()} - {'--cetp-font
 def is_cetp_adapter(repo, path):
     """Whether this is the term picker's own stylesheet, the one file the bridge may live in.
 
-    CEVCD ships the picker. The retired standalone package holds the same stylesheet, and its CI still
-    runs this check.
+    CEVCD ships the picker, so the stylesheet counts only in that package.
     """
     return (str(path) == 'src/app/cedar-embeddable-term-picker.scss'
             and json.loads((repo / 'package.json').read_text()).get('name')
-            in ('cedar-embeddable-value-constraint-designer', 'cedar-embeddable-term-picker'))
+            == 'cedar-embeddable-value-constraint-designer')
 
 
 CEE_STYLESHEET_BRIDGE = 'src/app/modules/shared/service/adopted-stylesheets.ts'
