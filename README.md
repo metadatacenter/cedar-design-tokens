@@ -1,5 +1,7 @@
 # CEDAR Design Tokens
 
+[![Test](https://github.com/metadatacenter/cedar-design-tokens/actions/workflows/test.yml/badge.svg?branch=develop)](https://github.com/metadatacenter/cedar-design-tokens/actions/workflows/test.yml)
+
 Shared typography, colors, spacing, controls, fonts and icons for CEDAR's browser
 applications and embeddable components. Values are defined in
 [`scss/_tokens.scss`](scss/_tokens.scss); framework adapters and shared recipes
