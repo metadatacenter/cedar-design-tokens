@@ -1,6 +1,8 @@
+@use 'sass:list';
 @use 'sass:map';
 @use 'sass:math';
 @use 'sass:meta';
+@use 'controls';
 @use 'spacing';
 @use 'tokens';
 // Framework-neutral visual contracts. Consumers own their DOM and application state.
@@ -121,6 +123,56 @@ $short-viewport-height: 360px;
   }
 }
 
+// The widest an overlay may be: its own limit, or the viewport less a gutter on each side where that
+// is smaller. A dialog keeps the gutter of `dialog-overlay`, `space-4`, or `space-2` in a viewport at
+// most 600px wide. A menu or a small popover keeps `space-2` in every viewport. `$property` is
+// `max-width` for an overlay as wide as its content. `$axis` is `block` for an overlay that scrolls
+// within the viewport's height, and `both` for one limited either way.
+$-viewport-gutters: (
+  dialog: (
+    var(--cedar-space-4, #{tokens.$space-4}),
+    var(--cedar-space-2, #{tokens.$space-2}),
+  ),
+  popover: (
+    var(--cedar-space-2, #{tokens.$space-2}),
+    null,
+  ),
+);
+
+@mixin -viewport-limit($gutter, $max-width, $property, $axis) {
+  @if $axis != block {
+    $room: calc(100vw - 2 * #{$gutter});
+    @if $max-width {
+      #{$property}: min(#{$max-width}, #{$room});
+    } @else {
+      #{$property}: $room;
+    }
+  }
+  @if $axis != inline {
+    max-height: calc(100dvh - 2 * #{$gutter});
+  }
+}
+
+@mixin viewport-fit($max-width: null, $size: dialog, $property: width, $axis: inline) {
+  @if not map.has-key($-viewport-gutters, $size) {
+    @error 'Overlay size must be dialog or popover; got #{$size}.';
+  }
+  @if $property != width and $property != max-width {
+    @error 'Overlay property must be width or max-width; got #{$property}.';
+  }
+  @if $axis != inline and $axis != block and $axis != both {
+    @error 'Overlay axis must be inline, block or both; got #{$axis}.';
+  }
+  $gutters: map.get($-viewport-gutters, $size);
+  $narrow: list.nth($gutters, 2);
+  @include -viewport-limit(list.nth($gutters, 1), $max-width, $property, $axis);
+  @if $narrow {
+    @media (max-width: 600px) {
+      @include -viewport-limit($narrow, $max-width, $property, $axis);
+    }
+  }
+}
+
 @mixin dialog-actions {
   display: flex;
   align-items: center;
@@ -225,15 +277,19 @@ $short-viewport-height: 360px;
   font-weight: var(--cedar-font-weight-medium, #{tokens.$font-weight-medium});
 }
 
-@mixin field-help($size: small) {
+@mixin -field-note($size, $color) {
   margin-top: var(--cedar-space-1, #{tokens.$space-1});
   @include -form-text($size);
-  color: var(--cedar-text-muted, #{tokens.$text-muted});
+  color: $color;
 }
 
-@mixin field-error($size: small) {
-  @include field-help($size);
-  color: var(--cedar-status-error-text, #{tokens.$status-error-text});
+@mixin field-help($size: small) {
+  @include -field-note($size, var(--cedar-text-muted, #{tokens.$text-muted}));
+}
+
+// `$color` is for a component whose host can override the colour of an error.
+@mixin field-error($size: small, $color: var(--cedar-status-error-text, #{tokens.$status-error-text})) {
+  @include -field-note($size, $color);
 }
 
 // The asterisk after a required label is raised without enlarging the label's line box, so the
@@ -283,9 +339,7 @@ $short-viewport-height: 360px;
     color: var(--cedar-color-primary, #{tokens.$color-primary});
   }
   &:focus-visible {
-    outline: var(--cedar-focus-ring-width, #{tokens.$focus-ring-width}) solid
-      var(--cedar-color-primary, #{tokens.$color-primary});
-    outline-offset: calc(-1 * var(--cedar-focus-ring-width, #{tokens.$focus-ring-width}));
+    @include controls.focus-ring($inset: true);
   }
 }
 
@@ -322,7 +376,7 @@ $short-viewport-height: 360px;
 @mixin resource-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: calc(var(--cedar-space-2, #{tokens.$space-2}) + var(--cedar-space-1, #{tokens.$space-1}) / 2);
+  gap: calc(var(--cedar-space-2, #{tokens.$space-2}) + var(--cedar-space-0-5, #{tokens.$space-0-5}));
 }
 
 // A card is at least three control rows tall. It grows when its closing line wraps, and the cards
@@ -334,13 +388,12 @@ $short-viewport-height: 360px;
   min-height: calc(
     3 *
       var(--cedar-control-height-default, #{tokens.$control-height-default}) - var(
-        --cedar-space-1,
-        #{tokens.$space-1}
-      ) /
-      2
+        --cedar-space-0-5,
+        #{tokens.$space-0-5}
+      )
   );
   padding: var(--cedar-space-2, #{tokens.$space-2})
-    calc(var(--cedar-space-3, #{tokens.$space-3}) + var(--cedar-space-1, #{tokens.$space-1}) / 2);
+    calc(var(--cedar-space-3, #{tokens.$space-3}) + var(--cedar-space-0-5, #{tokens.$space-0-5}));
   border: 1px solid var(--cedar-border-rule, #{tokens.$border-rule});
   border-radius: var(--cedar-radius, #{tokens.$radius});
   gap: var(--cedar-space-1, #{tokens.$space-1});
@@ -633,8 +686,7 @@ $-save-state-dot-size: 8px;
   @include menu-text;
   z-index: var(--cedar-layer-tooltip, #{tokens.$layer-tooltip});
   width: max-content;
-  max-width: min(360px, calc(100vw - 16px));
-  max-height: calc(100dvh - 16px);
+  @include viewport-fit(360px, $size: popover, $property: max-width, $axis: both);
   overflow: auto;
   padding: var(--cedar-space-2, #{tokens.$space-2}) var(--cedar-space-3, #{tokens.$space-3});
   gap: var(--cedar-space-2, #{tokens.$space-2});

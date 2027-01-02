@@ -6,6 +6,7 @@ import { bareRoles, compiled, rolesOf, tokens } from './roles.mjs';
 
 const roles = new Set(tokens.keys());
 const hosts = JSON.parse(readFileSync('tools/host-properties.json', 'utf8'));
+const patterns = (source) => rolesOf(compiled(`@use 'patterns'; ${source}`));
 const names = [
   'validation-summary',
   'artifact-title',
@@ -197,6 +198,34 @@ test('dialog placement and overlay anchor modals near the top of the viewport an
   assert.match(plain, /background: var\(--cedar-dialog-backdrop\);/);
 });
 
+test('an overlay fits the viewport with one gutter for dialogs and one for popovers', () => {
+  const fit = (args) => patterns(`.overlay { @include patterns.viewport-fit${args}; }`).replace(/\s+/g, ' ');
+  assert.equal(
+    fit('(620px)'),
+    '.overlay { width: min(620px, calc(100vw - 2 * var(--cedar-space-4))); } ' +
+      '@media (max-width: 600px) { .overlay { width: min(620px, calc(100vw - 2 * var(--cedar-space-2))); } }',
+  );
+  assert.equal(
+    fit('(220px, $size: popover, $axis: both)'),
+    '.overlay { width: min(220px, calc(100vw - 2 * var(--cedar-space-2))); ' +
+      'max-height: calc(100dvh - 2 * var(--cedar-space-2)); }',
+  );
+  assert.match(
+    fit('($property: max-width)'),
+    /^\.overlay \{ max-width: calc\(100vw - 2 \* var\(--cedar-space-4\)\); \}/,
+  );
+  assert.doesNotMatch(fit('($axis: block)'), /100vw/);
+  for (const args of ['($size: huge)', '($axis: diagonal)', '($property: height)']) assert.throws(() => fit(args));
+  // The fallbacks keep an overlay inside the viewport in a root that declares no properties.
+  assert.match(compiled("@use 'patterns'; a { @include patterns.viewport-fit(1px); }"), /var\(--cedar-space-4, 16px\)/);
+});
+
+test('dialog.css limits a dialog to the viewport and leaves its width to the host', () => {
+  const plain = rolesOf(readFileSync('dist/dialog.css', 'utf8'));
+  assert.match(plain, /max-width: calc\(100vw - 2 \* var\(--cedar-space-4\)\)/);
+  assert.doesNotMatch(plain, /[;{]\s*width:/);
+});
+
 for (const name of ['specification-box', 'specification-separator', 'specification-link']) {
   test(`${name} has registered host-overridable roles with standalone fallbacks`, () => {
     const css = rolesOf(compiled(`@use 'patterns'; .reader { @include patterns.${name}; }`));
@@ -238,11 +267,9 @@ test('resource cards share one minimum width and clamp names to two lines', () =
   assert.match(css, /max-height: calc\(2 \* var\(--cedar-control-line-height-default\)\)/);
 });
 
-const patterns = (source) => rolesOf(compiled(`@use 'patterns'; ${source}`));
-
 test('a resource card has a minimum height and grows with a closing line that wraps', () => {
   const card = patterns('li { @include patterns.resource-card; }');
-  assert.match(card, /min-height: calc\(3 \* var\(--cedar-control-height-default\) - var\(--cedar-space-1\) \/ 2\)/);
+  assert.match(card, /min-height: calc\(3 \* var\(--cedar-control-height-default\) - var\(--cedar-space-0-5\)\)/);
   // A fixed height would cut a wrapped line. A card that aligned itself would stay short beside a
   // grown neighbour, where a row is meant to take the height of its tallest card.
   assert.doesNotMatch(card, /(?<!min-)height:/);

@@ -805,6 +805,77 @@ class AdoptionTest(unittest.TestCase):
                 self.assertEqual(['orphan-recipe'], report['unusedSpacingRecipes'])
                 self.assertEqual(['orphan-var'], report['unusedSpacingVariables'])
 
+    def test_recipes_one_consumer_reads_are_reported_and_never_fail_strict(self):
+        tokens = self.root / 'tokens'
+        for path, text in {
+            'scss/_tokens.scss': '$space-1: 4px;\n',
+            'scss/_controls.scss': ("@use 'spacing';\n@mixin inner { height: spacing.$row; }\n"
+                                    "@mixin outer { @include inner; }\n@mixin nobody { color: red; }\n"),
+            'scss/_patterns.scss': ("@use 'controls';\n@function -private() { @return 1; }\n"
+                                    "@function tint($colour) { @return -private(); }\n"
+                                    "@mixin card { @include controls.outer; color: tint(red); }\n"
+                                    "@mixin sheet-only { @include -hidden; }\n@mixin -hidden { margin: 0; }\n"),
+            'scss/_spacing.scss': ("@use 'tokens';\n$row: 12px;\n$lone: 13px;\n$base: 2px;\n$-recipes: (\n"
+                                   "  shared-inset: ($base),\n  lone-inset: ($base),\n);\n"
+                                   "@mixin apply($property, $recipe) { #{$property}: 1px; }\n"),
+            'css/sheet.scss': "@use '../scss/patterns';\n.a { @include patterns.sheet-only; }\n",
+        }.items():
+            (tokens / path).parent.mkdir(parents=True, exist_ok=True)
+            (tokens / path).write_text(text)
+        use = ''.join(f"@use '@org.metadatacenter/cedar-design-tokens/{name}';\n" for name in ('controls', 'patterns', 'spacing'))
+        sources = {
+            # `outer`, and so `inner` and `$row`, reach two consumers, one of them through `card`.
+            'cedar-workspace': use + "a { @include patterns.card; @include spacing.apply(padding, shared-inset); }\n",
+            'cedar-openview': use + ("a { @include controls.outer; @include spacing.apply(gap, shared-inset);\n"
+                                     "  @include spacing.apply(margin, lone-inset); width: spacing.$lone; }\n"
+                                     "/* @include patterns.card; */\n"),
+            'cedar-bridging': "@import '@org.metadatacenter/cedar-design-tokens/sheet.css';\n",
+        }
+        for name in check.REPOS:
+            repo = self.root / name
+            (repo / 'src').mkdir(parents=True, exist_ok=True)
+            subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+            (repo / 'src/style.scss').write_text(sources.get(name, ''))
+        expected = {
+            'mixins': {'patterns.card': 'cedar-workspace', 'patterns.sheet-only': 'cedar-bridging'},
+            'functions': {'patterns.tint': 'cedar-workspace'},
+            'spacingRecipes': {'lone-inset': 'cedar-openview'},
+            'spacingVariables': {'lone': 'cedar-openview'},
+        }
+        clean = {'baseline': True, 'dependencyValid': True, 'pinMissingTokens': [], 'pinUnknown': False,
+                 'staleAllowances': 0, 'findings': []}
+        with patch.object(check, 'PACKAGE_ROOT', tokens):
+            self.assertEqual(expected, check.single_consumer_recipes(self.root))
+            with patch.object(check, 'report', return_value=clean), patch.object(check, 'upstream_ref', return_value=None), \
+                    patch.object(check, 'published_version', return_value='1.0.0'), \
+                    patch.object(check, 'token_readers', return_value={'space-1': ['a', 'b']}), \
+                    patch.object(check, 'unused_spacing', return_value=([], [])):
+                args = ['--root', str(self.root), '--strict']
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(0, check.main(args + ['--json']))
+                self.assertEqual(expected, json.loads(out.getvalue())['singleConsumerRecipes'])
+            (self.root / 'cedar-openview').rename(self.root / 'moved')
+            self.assertIsNone(check.single_consumer_recipes(self.root))
+
+    def test_one_line_counts_the_recipes_one_consumer_reads(self):
+        lone = {'mixins': {'patterns.card': 'a', 'patterns.tab': 'b'}, 'functions': {},
+                'spacingRecipes': {'inset': 'a'}, 'spacingVariables': {}}
+        for name in check.REPOS:
+            (self.root / name).mkdir(parents=True, exist_ok=True)
+        row = {'repo': 'a', 'policy': 4, 'resolved': 0, 'dependencySource': 'registry', 'pin': '1', 'locked': '1',
+               'versionStatus': 'matches checkout', 'base': None, 'baseline': True, 'dependencyValid': True,
+               'pinMissingTokens': [], 'pinUnknown': False, 'staleAllowances': 0, 'findings': []}
+        with patch.object(check, 'report', return_value=row), patch.object(check, 'upstream_ref', return_value=None), \
+                patch.object(check, 'published_version', return_value='1.0.0'), \
+                patch.object(check, 'token_readers', return_value={'space-1': ['a', 'b']}), \
+                patch.object(check, 'unused_spacing', return_value=([], [])), \
+                patch.object(check, 'single_consumer_recipes', return_value=lone), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(0, check.main(['--root', str(self.root), '--strict']))
+        lines = [line for line in out.getvalue().splitlines() if 'one consumer' in line]
+        self.assertEqual(['Recipes with one consumer (3): 2 mixins, 1 spacing recipes; '
+                          'advisory, named under singleConsumerRecipes in --json'], lines)
+
     def test_a_pin_from_before_the_sources_moved_still_names_its_tokens(self):
         tokens, (head,) = self.token_checkout(['space-2', 'radius'])
         subprocess.run(['git', '-C', str(tokens), 'mv', 'scss/_tokens.scss', '_tokens.scss'], check=True)

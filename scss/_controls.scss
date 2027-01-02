@@ -6,9 +6,15 @@
 @use 'spacing';
 @use '../dist/icon-masks';
 
-@mixin focus-ring($color: var(--cedar-color-primary, #{tokens.$color-primary})) {
+// `$inset` draws the ring inside the element's edge, for an element whose container would clip a ring
+// drawn outside it or whose neighbours touch it.
+@mixin focus-ring($color: var(--cedar-color-primary, #{tokens.$color-primary}), $inset: false) {
   outline: tokens.$focus-ring-width solid $color;
-  outline-offset: tokens.$focus-ring-offset;
+  @if $inset {
+    outline-offset: -(tokens.$focus-ring-width);
+  } @else {
+    outline-offset: tokens.$focus-ring-offset;
+  }
 }
 
 // Segmented inputs reinforce their existing border on focus without changing the box's size.

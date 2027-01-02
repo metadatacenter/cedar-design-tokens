@@ -48,10 +48,10 @@ const inventory = {
     'focus-ring-offset',
     'row-height-compact',
   ],
-  space: ['space-1', 'space-2', 'space-3', 'space-4', 'space-6'],
+  space: ['space-0-5', 'space-1', 'space-1-5', 'space-2', 'space-3', 'space-4', 'space-6'],
   shape: ['radius', 'radius-pill', 'icon-size-small', 'icon-size-default', 'icon-size-large', 'shadow-overlay'],
   motion: ['motion-duration-fast', 'motion-duration-normal', 'motion-ease-standard'],
-  layers: ['layer-sticky', 'layer-menu', 'layer-modal', 'layer-overlay', 'layer-tooltip'],
+  layers: ['layer-sticky', 'layer-sticky-raised', 'layer-menu', 'layer-modal', 'layer-overlay', 'layer-tooltip'],
 };
 
 const emitted = [

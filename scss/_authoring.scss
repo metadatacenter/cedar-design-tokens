@@ -49,7 +49,7 @@
   td {
     box-sizing: border-box;
     height: auto;
-    padding-block: calc(var(--cedar-space-1) / 2);
+    padding-block: var(--cedar-space-0-5);
     line-height: var(--cedar-control-line-height-authoring);
     vertical-align: middle;
   }
@@ -88,14 +88,14 @@
 }
 
 @mixin entry-label {
-  gap: calc(var(--cedar-space-1) / 2);
+  gap: var(--cedar-space-0-5);
   line-height: var(--cedar-control-line-height-authoring);
 }
 
 @mixin entry-action {
   min-height: var(--cedar-control-height, var(--cedar-control-height-default));
   line-height: var(--cedar-control-line-height-default);
-  padding-block: calc(var(--cedar-space-1) / 2);
+  padding-block: var(--cedar-space-0-5);
 }
 
 @mixin table-caption {
@@ -108,6 +108,69 @@
   color: var(--cedar-text-muted);
   font-size: var(--cedar-font-size);
   font-weight: var(--cedar-font-weight-medium, #{tokens.$font-weight-medium});
+}
+
+// A settings panel's controls in as many columns as fit, each at least 150px wide. It also takes a
+// `fieldset`'s own box away, because one often wraps the controls so that a lock disables them together.
+@mixin settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  align-items: start;
+  gap: var(--cedar-space-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+// The shared field-error role, with the public host override of its colour.
+@mixin field-error {
+  $color: var(--cedar-control-error, var(--cedar-status-error-text));
+  @include patterns.field-error($color: $color);
+  --cedar-icon-color: #{$color};
+}
+
+// An artifact's facts as labels in the muted text beside their values, in two columns.
+@mixin identity {
+  .identity {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--cedar-space-1) var(--cedar-space-3);
+    margin: 0;
+    font-size: var(--cedar-font-size);
+  }
+  .identity dt {
+    color: var(--cedar-text-muted);
+    font-style: normal;
+  }
+  .identity dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// The modal dialogs of the authoring components. `patterns.dialog-actions` lays out their buttons.
+@mixin dialog {
+  @include patterns.dialog-surface;
+  @include patterns.dialog-placement;
+}
+
+// A dialog's title takes the shared title role.
+@mixin dialog-heading {
+  @include patterns.artifact-title;
+  margin: 0 0 var(--cedar-space-6);
+}
+
+// The shared bordered action, whose states include the disabled one; a label stays on one line.
+@mixin dialog-button {
+  white-space: nowrap;
+  @include controls.secondary-action;
+}
+
+@mixin dialog-primary {
+  @include controls.primary-action;
+  border-color: transparent;
 }
 
 // The circle that holds a settings dialog's header icon.

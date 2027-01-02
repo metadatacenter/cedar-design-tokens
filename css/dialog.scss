@@ -1,8 +1,9 @@
 @use '../scss/patterns';
 
-// The modal dialog surface and placement for a host written in plain CSS; a Sass host includes
-// the recipes itself.
+// The modal dialog surface, placement and widest size for a host written in plain CSS; a Sass host
+// includes the recipes itself. The host sets the dialog's own width.
 dialog {
   @include patterns.dialog-surface;
   @include patterns.dialog-placement;
+  @include patterns.viewport-fit($property: max-width);
 }

@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- `space-0-5` (2px) and `space-1-5` (6px) join the spacing scale. Consumers already drew both, through
+  sixteen `spacing` recipes that only restated scale steps. Fifteen of those recipes are gone, and
+  each caller writes the same values from the tokens: `outline-row`, `compact`, `compact-row`,
+  `control-row`, `control-inset`, `field-heading`, `field-control`, `compact-break`, `inline-mark`,
+  `search-hit-gap`, `compact-status`, `nested-search-hit`, `search-chip`, `occurrence-action-inset`
+  and `resource-card-inset`. `compact-cell` remains.
+- `patterns.viewport-fit` keeps an overlay inside the viewport. A dialog leaves 16px on each side, or
+  8px in a viewport at most 600px wide, and a menu or small popover leaves 8px. `dialog.css` includes
+  it as a `max-width`, so a host sets only the dialog's own width.
+- `spacing.$tree-indent` (16px) and `spacing.$tree-indent-wide` (24px) are the two indents of a tree.
+  The term picker's tree moves from `0.9rem` a level to the first, so it no longer follows the
+  embedding page's root font size.
+- `layer-sticky-raised` (11) is the position one above the sticky layer, which three consumers each
+  calculated.
+- `controls.focus-ring` takes `$inset: true` for a ring drawn inside its element.
+- `authoring` gains `dialog`, `dialog-heading`, `dialog-button`, `dialog-primary`, `identity`,
+  `field-error` and `settings-grid`, which the designer and the value constraint designer each
+  defined for themselves.
+- `patterns.field-error` writes one `color` in place of two, and takes `$color` for a component whose
+  host can override it.
+- `tokens.$material-type-levels` holds the size and weight of each Material M2 type level.
+- `spacing` names seven more measurements: `$native-choice-size`, `$text-icon-size`,
+  `$control-icon-offset`, `$occurrence-chip-height`, `$occurrence-row-overlap`,
+  `$element-heading-height` and `$designer-icon-cell-width`, with the recipe `page-action-icon-inset`.
+- The adoption check reports the mixins, functions, spacing recipes and spacing variables that
+  exactly one consumer reads. The report is advisory and never fails `--strict`.
 - The layout checks take a text box's padding off its width once. Chromium and Firefox leave the
   padding out of a text box's `clientWidth`, and the check subtracted it again, so a placeholder or
   a read-only value that fitted could be reported as cut off.

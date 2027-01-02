@@ -62,7 +62,7 @@ of every token they read. A component that declares no tokens can include them.
 
 ## Token reference
 
-The current inventory contains **54 CSS tokens**. Names below become Sass
+The current inventory contains **57 CSS tokens**. Names below become Sass
 variables (`$space-2`) and CSS properties (`--cedar-space-2`). The
 [inventory test](test/inventory.test.mjs) checks the emitted set.
 
@@ -105,9 +105,11 @@ Use roles for their meaning, not because their current values match. Status colo
 need a label or icon; their foreground/background pairs are contrast-tested.
 Control outlines, the focus ring, icons and state indicators are tested on the
 surfaces they are drawn on against WCAG's 3:1 threshold for non-text contrast.
-Palette maps `brand-primary` and `brand-accent`, plus `font-family-string`, are
-Sass-only adapter inputs. They are not CSS tokens; the accent map serves legacy
-Material M2 adapters.
+Palette maps `brand-primary` and `brand-accent`, `material-type-levels` and
+`font-family-string` are Sass-only adapter inputs. They are not CSS tokens. The accent
+map serves legacy Material M2 adapters. `material-type-levels` holds the size and weight
+of each M2 type level, from which OpenView, Monitoring and Bridging build their
+Material typography configs.
 
 ### Monitoring categories
 
@@ -131,20 +133,26 @@ disabled-control opacity. Text that must stay readable takes the muted text colo
 
 ### Controls, spacing and effects
 
-| Token                                                                         | Default                          |
-| ----------------------------------------------------------------------------- | -------------------------------- |
-| `control-height-default`, `control-height-authoring`                          | 36px, 32px                       |
-| `control-line-height-default`, `control-line-height-authoring`                | 21px, 18px                       |
-| `control-disabled-opacity`                                                    | 0.45                             |
-| `focus-ring-width`, `focus-ring-offset`                                       | 2px, 2px                         |
-| `row-height-compact`                                                          | 28px                             |
-| `space-1`, `space-2`, `space-3`, `space-4`, `space-6`                         | 4px, 8px, 12px, 16px, 24px       |
-| `radius`, `radius-pill`                                                       | 4px, 9999px                      |
-| `icon-size-small`, `icon-size-default`, `icon-size-large`                     | 16px, 20px, 24px                 |
-| `shadow-overlay`                                                              | `0 4px 18px rgba(0, 0, 0, 0.13)` |
-| `motion-duration-fast`, `motion-duration-normal`                              | 120ms, 200ms                     |
-| `motion-ease-standard`                                                        | `cubic-bezier(0.2, 0, 0, 1)`     |
-| `layer-sticky`, `layer-menu`, `layer-modal`, `layer-overlay`, `layer-tooltip` | 10, 100, 1000, 1100, 1200        |
+| Token                                                          | Default                          |
+| -------------------------------------------------------------- | -------------------------------- |
+| `control-height-default`, `control-height-authoring`           | 36px, 32px                       |
+| `control-line-height-default`, `control-line-height-authoring` | 21px, 18px                       |
+| `control-disabled-opacity`                                     | 0.45                             |
+| `focus-ring-width`, `focus-ring-offset`                        | 2px, 2px                         |
+| `row-height-compact`                                           | 28px                             |
+| `space-0-5`, `space-1`, `space-1-5`, `space-2`                 | 2px, 4px, 6px, 8px               |
+| `space-3`, `space-4`, `space-6`                                | 12px, 16px, 24px                 |
+| `radius`, `radius-pill`                                        | 4px, 9999px                      |
+| `icon-size-small`, `icon-size-default`, `icon-size-large`      | 16px, 20px, 24px                 |
+| `shadow-overlay`                                               | `0 4px 18px rgba(0, 0, 0, 0.13)` |
+| `motion-duration-fast`, `motion-duration-normal`               | 120ms, 200ms                     |
+| `motion-ease-standard`                                         | `cubic-bezier(0.2, 0, 0, 1)`     |
+| `layer-sticky`, `layer-sticky-raised`, `layer-menu`            | 10, 11, 100                      |
+| `layer-modal`, `layer-overlay`, `layer-tooltip`                | 1000, 1100, 1200                 |
+
+The half steps `space-0-5` and `space-1-5` belong inside a compact row, chip or
+control. `layer-sticky-raised` clears a sticky layer beside it, as the heading of a
+pinned column clears the cells beneath it.
 
 `authoring.density` selects authoring control defaults. Explicit host overrides
 still win. Ordinary table rows use `spacing.$table-row-height` (44px); compact
@@ -165,15 +173,15 @@ authoring tables. Headings use `line-height-heading` instead.
 Sass recipes are opt-in: consumers choose selectors and retain behavior and layout
 constraints. Import each module through the package export, as in the token example.
 
-| Export                                      | Provides                                                                                                                                                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`patterns`](scss/_patterns.scss)           | Titles, menus, filter popovers, dialogs, forms, tabs, breadcrumbs, resource cards, validation summaries, read-only specifications, notices, tooltips, scrollbars, drag placeholders and selected and invalid outlines |
-| [`controls`](scss/_controls.scss)           | Focus, action/input states, plain actions, filter chips, choice rows and native control indicators                                                                                                                    |
-| [`authoring`](scss/_authoring.scss)         | Compact controls/tables, labels, entry rows and settings-dialog structure                                                                                                                                             |
-| [`spacing`](scss/_spacing.scss)             | Named measurements and derived insets, e.g. `spacing.apply(padding, compact-row)`                                                                                                                                     |
-| [`base`](scss/_base.scss)                   | Document resets (`no-monospace`, `medium-emphasis`, `no-textarea-resize`, `document`); also available as `base.css`                                                                                                   |
-| [`motion`](scss/_motion.scss)               | `reduced-motion`; also available as `motion.css`                                                                                                                                                                      |
-| [`icon-contract`](scss/_icon-contract.scss) | Shared icon foreground, state and Material icon geometry rules; also available as `icon-contract.css`                                                                                                                 |
+| Export                                      | Provides                                                                                                                                                                                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`patterns`](scss/_patterns.scss)           | Titles, menus, filter popovers, dialogs, overlays that fit the viewport, forms, tabs, breadcrumbs, resource cards, validation summaries, read-only specifications, notices, tooltips, scrollbars, drag placeholders and selected and invalid outlines |
+| [`controls`](scss/_controls.scss)           | Focus, action/input states, plain actions, filter chips, choice rows and native control indicators                                                                                                                                                    |
+| [`authoring`](scss/_authoring.scss)         | Compact controls/tables, labels, entry rows, settings grids, identity facts, dialogs and settings-dialog structure                                                                                                                                    |
+| [`spacing`](scss/_spacing.scss)             | Named measurements and derived insets, e.g. `spacing.apply(padding, view-switch)`                                                                                                                                                                     |
+| [`base`](scss/_base.scss)                   | Document resets (`no-monospace`, `medium-emphasis`, `no-textarea-resize`, `document`); also available as `base.css`                                                                                                                                   |
+| [`motion`](scss/_motion.scss)               | `reduced-motion`; also available as `motion.css`                                                                                                                                                                                                      |
+| [`icon-contract`](scss/_icon-contract.scss) | Shared icon foreground, state and Material icon geometry rules; also available as `icon-contract.css`                                                                                                                                                 |
 
 Plain CSS exports include `notice.css`, `tooltip.css`, `secondary-action.css`,
 `dialog.css`, `save-state.css`, `validation-summary.css` and `native-choices.css`. Their class
@@ -186,6 +194,18 @@ scale with an inherited font size; `$single: true` also reserves one line in `em
 `controls.focus-frame($color)` reinforces a segmented input's border without
 changing its dimensions. `patterns.selected-outline($style: dashed)` marks a
 possible selection, such as a drop destination, with the same inset as a selected row.
+
+`controls.focus-ring($color, $inset: true)` draws the ring inside an element whose
+container would clip one drawn outside it.
+
+`patterns.viewport-fit($max-width)` keeps an overlay inside the viewport. A dialog
+leaves 16px on each side, or 8px in a viewport at most 600px wide. `$size: popover`
+leaves 8px in every viewport, for a menu or a small popover. `$property: max-width`
+suits an overlay as wide as its content, and `$axis` limits its height as well
+(`both`) or instead (`block`). `dialog.css` includes the recipe as a `max-width`.
+
+A tree indents each level by `spacing.$tree-indent` (16px), or by
+`spacing.$tree-indent-wide` (24px) where its rows lead with a checkbox.
 
 The opt-in `patterns.selection-tint($primary)` function derives a selected surface
 from 12% of the host primary over the raised white surface. It preserves the term picker's
@@ -256,7 +276,8 @@ describes its host API. Generated token properties alone do not promise uniform
 runtime theming across every framework adapter.
 
 Do not redefine shared tokens locally or calculate new spacing values in consumers.
-Use the `spacing` recipes for derived measurements. Component layout constraints
+Write a padding, margin or gap of whole scale steps from the tokens. Use the `spacing`
+recipes for derived measurements. Component layout constraints
 remain local; framework dependencies stay in adapters. Add a token only for a new
 shared role with at least two consumers, and update the inventory test with it.
 Retired names and replacements live in [`tools/retired-tokens.json`](tools/retired-tokens.json).
@@ -281,6 +302,11 @@ reports. Rendered difference counts include both contract-property `debt` and
 per-surface `scaleDebt` allowances. JSON exposes their sum as `surfaces.debt`, with
 `contractDebt` and `scaleDebt` counts beside it; the text report shows the same
 breakdown. These are recorded allowances, not results of a browser run.
+
+The check also reports each public mixin, function, spacing recipe and spacing variable
+that exactly one consumer reads, directly or through another recipe. The text report
+counts them in one line, and `--json` names them under `singleConsumerRecipes`. The
+report is advisory and never fails `--strict`.
 
 The same check counts each consumer's recorded accessibility exceptions: an entry in a browser
 suite's exception list (`EXCEPTIONS`, `PENDING`, `KNOWN_VIOLATIONS` and similar names), an axe rule

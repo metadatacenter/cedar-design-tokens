@@ -31,7 +31,7 @@ test('segmented focus frames preserve the host color and do not change control g
 
 test('table density keeps compact action rows at 28px and ordinary controls unclipped', () => {
   const css = sass.compileString(
-    `@use 'sass:math'; @use 'tokens'; @use 'spacing'; a { default-row: spacing.$table-row-height; authoring-row: tokens.$row-height-compact; default-control: tokens.$control-height-default; authoring-control: tokens.$control-height-authoring; default-padding: tokens.$space-1; authoring-padding: math.div(tokens.$space-1, 2); }`,
+    `@use 'tokens'; @use 'spacing'; a { default-row: spacing.$table-row-height; authoring-row: tokens.$row-height-compact; default-control: tokens.$control-height-default; authoring-control: tokens.$control-height-authoring; default-padding: tokens.$space-1; authoring-padding: tokens.$space-0-5; }`,
     { loadPaths: ['scss'] },
   ).css;
   const values = new Map([...css.matchAll(/([\w-]+): (\d+)px/g)].map((m) => [m[1], Number(m[2])]));
@@ -48,11 +48,11 @@ test('table density keeps compact action rows at 28px and ordinary controls uncl
 
 test('overlay layers are ordered within a host stacking context', () => {
   const css = sass.compileString(
-    "@use 'tokens'; a { sticky: tokens.$layer-sticky; menu: tokens.$layer-menu; modal: tokens.$layer-modal; overlay: tokens.$layer-overlay; tooltip: tokens.$layer-tooltip; }",
+    "@use 'tokens'; a { sticky: tokens.$layer-sticky; raised: tokens.$layer-sticky-raised; menu: tokens.$layer-menu; modal: tokens.$layer-modal; overlay: tokens.$layer-overlay; tooltip: tokens.$layer-tooltip; }",
     { loadPaths: ['scss'] },
   ).css;
   const levels = [...css.matchAll(/: (\d+);/g)].map((m) => Number(m[1]));
-  assert.equal(levels.length, 5);
+  assert.equal(levels.length, 6);
   assert.ok(levels.every((n, i) => i === 0 || n > levels[i - 1]));
 });
 test('reduced motion preserves animation completion and covers pseudo elements', () => {
@@ -73,6 +73,13 @@ test('choice recipes share typography and grow beyond a minimum row height', () 
   assert.match(css, /--cedar-font-weight-regular, 400/);
   assert.match(css, /letter-spacing: normal/);
   assert.doesNotMatch(css, /(?:^|[;{}])\s*height:/m);
+});
+
+test('an inset focus ring ends at the edge of its element', () => {
+  const ring = (args) => compile(`a { @include controls.focus-ring${args}; }`);
+  assert.match(ring(''), /outline: 2px solid var\(--cedar-color-primary, #0f7686\);\s*outline-offset: 2px/i);
+  assert.match(ring('($inset: true)'), /outline: 2px solid[^;]*;\s*outline-offset: -2px/);
+  assert.match(ring('(var(--host-focus), $inset: true)'), /outline: 2px solid var\(--host-focus\)/);
 });
 
 test('native choices use runtime tokens without replacing browser semantics or geometry', () => {

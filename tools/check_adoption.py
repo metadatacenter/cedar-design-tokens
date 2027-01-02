@@ -501,8 +501,12 @@ class Recipes:
         table = spacing[spacing.index('$-recipes:'):] if '$-recipes:' in spacing else ''
         table = table[table.index('(') + 1:] if table else ''
         self.spacing = dict(re.findall(r'^  ([\w-]+):(.*?)(?=^  [\w-]+:|^\);)', table, re.M | re.S))
-        self.stylesheets = {path.stem: self.source(COMMENT.sub('', path.read_text()), None)
-                            for path in sorted(PACKAGE_ROOT.glob('css/*.scss')) if path.stem != 'custom-properties'}
+        self.functions = {(module, match[1]): braced(text, match.start())
+                          for module, text in self.modules.items()
+                          for match in re.finditer(r'@function\s+([\w-]+)', text)}
+        self.sheets = {path.stem: COMMENT.sub('', path.read_text())
+                       for path in sorted(PACKAGE_ROOT.glob('css/*.scss')) if path.stem != 'custom-properties'}
+        self.stylesheets = {name: self.source(text, None) for name, text in self.sheets.items()}
 
     def names(self, text):
         found = set()
@@ -516,8 +520,8 @@ class Recipes:
             return set()
         return self.source(self.mixins[module, name], module, seen | {(module, name)})
 
-    def source(self, text, module, seen=frozenset()):
-        """What a stylesheet in the package reads; `module` names the module a bare include resolves in."""
+    def aliases(self, text, module=None):
+        """The package modules a stylesheet in the package, or a recipe of `module`, may name."""
         aliases = {Path(target).name.lstrip('_'): Path(target).name.lstrip('_')
                    for target in re.findall(r"@use\s+['\"](?!sass:)([^'\"]+)['\"]", text)}
         aliases.update({alias: Path(target).name.lstrip('_')
@@ -525,7 +529,11 @@ class Recipes:
         if module:
             aliases.update({Path(target).name.lstrip('_'): Path(target).name.lstrip('_')
                             for target in re.findall(r"@use\s+['\"](?!sass:)([^'\"]+)['\"]", self.modules.get(module, ''))})
-        return self.names(text) | self.resolve(text, aliases, module, seen)
+        return aliases
+
+    def source(self, text, module, seen=frozenset()):
+        """What a stylesheet in the package reads; `module` names the module a bare include resolves in."""
+        return self.names(text) | self.resolve(text, self.aliases(text, module), module, seen)
 
     def resolve(self, text, aliases, module=None, seen=frozenset()):
         """Tokens read through the recipes `text` selects, given the modules its aliases name."""
@@ -555,6 +563,69 @@ class Recipes:
             if re.search(r'(?<![\w-])' + re.escape(name) + r'\.css\b', text):
                 found |= reads
         return found
+
+    def selected(self, text, aliases, module=None):
+        """The recipes `text` names itself, as (kind, name) pairs with the module in the name."""
+        found = set()
+        for kind, table, pattern in (('mixins', self.mixins, r'@include\s+(?:([\w-]+)\.)?([\w-]+)'),
+                                     ('functions', self.functions, r'(?<![\w.$-])(?:([\w-]+)\.)?([\w-]+)\(')):
+            for alias, name in re.findall(pattern, text):
+                target = aliases.get(alias) if alias else module
+                if (target, name) in table:
+                    found.add((kind, f'{target}.{name}'))
+        for alias, recipe in SPACING_APPLY.findall(text):
+            if aliases.get(alias) == 'spacing' and recipe in self.spacing:
+                found.add(('spacingRecipes', recipe))
+        for alias, name in re.findall(r'(?:\b([\w-]+)\.)?\$([\w-]+)', text):
+            if (aliases.get(alias) if alias else module) == 'spacing' and ('spacing', name) in self.variables:
+                found.add(('spacingVariables', name))
+        return found
+
+    def definition(self, kind, name):
+        """The source of a recipe and the module it is written in."""
+        if kind in ('mixins', 'functions'):
+            module, _, local = name.partition('.')
+            return (self.mixins if kind == 'mixins' else self.functions)[module, local], module
+        return (self.spacing[name] if kind == 'spacingRecipes' else self.variables['spacing', name]), 'spacing'
+
+    def recipes(self, text):
+        """Every recipe a consumer's source reads: those it names, those behind each compiled stylesheet
+        it uses, and those each of these reads in turn."""
+        pending = self.selected(text, {alias or module: module for module, alias in PACKAGE_USE.findall(text)})
+        for name, sheet in self.sheets.items():
+            if re.search(r'(?<![\w-])' + re.escape(name) + r'\.css\b', text):
+                pending |= self.selected(sheet, self.aliases(sheet))
+        found = set()
+        while pending:
+            entry = pending.pop()
+            if entry not in found:
+                found.add(entry)
+                body, module = self.definition(*entry)
+                pending |= self.selected(body, self.aliases(body, module), module) - found
+        return found
+
+
+RECIPE_KINDS = {'mixins': 'mixins', 'functions': 'functions', 'spacingRecipes': 'spacing recipes',
+                'spacingVariables': 'spacing variables'}
+
+
+def single_consumer_recipes(root):
+    """The public mixins, functions, spacing recipes and spacing variables that exactly one consumer
+    reads, directly or through another recipe; None unless every consumer is checked out. This is a
+    report and never a failure: a recipe may be shared for its rule rather than for its readers."""
+    if not all((root / name).exists() for name in REPOS):
+        return None
+    recipes = Recipes()
+    readers = {}
+    for name in REPOS:
+        reads = set()
+        for path in source_files(root / name, LATEST_POLICY):
+            reads |= recipes.recipes(COMMENT.sub('', (root / name / path).read_text()))
+        for entry in reads:
+            readers.setdefault(entry, []).append(name)
+    return {kind: {name: names[0] for (found, name), names in sorted(readers.items())
+                   if found == kind and len(names) == 1 and not name.rpartition('.')[2].startswith('-')}
+            for kind in RECIPE_KINDS}
 
 
 def token_readers(root):
@@ -891,8 +962,9 @@ def main(argv=None):
     unused = [token for token, names in readers.items() if not names] if readers is not None else None
     single = {token: names[0] for token, names in readers.items() if len(names) == 1} if readers is not None else None
     dead_recipes, dead_vars = unused_spacing(args.root) if not args.repo else (None, None)
+    lone = single_consumer_recipes(args.root) if not args.repo else None
     output = {'schema': 1, 'reports': reports, 'errors': errors, 'unusedTokens': unused, 'singleReaderTokens': single,
-              'unusedSpacingRecipes': dead_recipes, 'unusedSpacingVariables': dead_vars}
+              'unusedSpacingRecipes': dead_recipes, 'unusedSpacingVariables': dead_vars, 'singleConsumerRecipes': lone}
     if args.json:
         print(json.dumps(output, indent=2))
     else:
@@ -946,6 +1018,10 @@ def main(argv=None):
             print(f"Unused spacing recipes ({len(dead_recipes)}): {', '.join(dead_recipes)}; adopt or remove them")
         if dead_vars:
             print(f"Unused spacing variables ({len(dead_vars)}): {', '.join(dead_vars)}; adopt, privatize or remove them")
+        if lone and any(lone.values()):
+            print(f"Recipes with one consumer ({sum(map(len, lone.values()))}): "
+                  f"{', '.join(f'{len(lone[kind])} {label}' for kind, label in RECIPE_KINDS.items() if lone[kind])}; "
+                  'advisory, named under singleConsumerRecipes in --json')
         for error in errors:
             print(error, file=sys.stderr)
     return 2 if errors else int(args.strict and (bool(unused) or bool(single) or bool(dead_recipes) or bool(dead_vars) or any(

@@ -18,10 +18,37 @@ test('authoring recipes are opt-in and preserve the native control host API', ()
 test('authoring table closes its last row and uses authoring density without fixed control heights', () => {
   const css = compile('.editor { @include authoring.compact-table; @include authoring.density; }');
   assert.match(css, /\.editor table\s*\{[^}]*border-bottom: 1px solid var\(--cedar-border-rule\)/);
-  assert.match(css, /padding-block: calc\(var\(--cedar-space-1\) \/ 2\)/);
+  assert.match(css, /padding-block: var\(--cedar-space-0-5\)/);
   assert.match(css, /height: var\(--cedar-row-height-compact\)/);
   assert.match(css, /--cedar-control-height-default: var\(--cedar-control-height-authoring\)/);
   assert.doesNotMatch(css, /overflow: hidden/);
+});
+
+test('the authoring dialogs take the shared surface, title role and actions', () => {
+  const css = compile(
+    'dialog { @include authoring.dialog; } h2 { @include authoring.dialog-heading; } button { @include authoring.dialog-button; } .primary { @include authoring.dialog-primary; }',
+  );
+  assert.match(css, /dialog \{[^}]*box-shadow: var\(--cedar-shadow-overlay/);
+  assert.match(css, /dialog \{[^}]*margin-block: clamp\(/);
+  assert.match(
+    css,
+    /h2 \{[^}]*font-size: var\(--cedar-font-size-artifact-title[^}]*margin: 0 0 var\(--cedar-space-6\)/,
+  );
+  assert.match(css, /button \{[^}]*white-space: nowrap/);
+  assert.match(css, /\.primary \{[^}]*border-color: transparent/);
+});
+
+test('an authoring field error takes the host override of its colour for its text and its icon', () => {
+  const css = compile('p { @include authoring.field-error; }');
+  const host = 'var(--cedar-control-error, var(--cedar-status-error-text))';
+  assert.ok(css.includes(`--cedar-icon-color: ${host};`));
+  assert.ok(css.lastIndexOf(`  color: ${host};`) > css.indexOf('  color: var(--cedar-status-error-text'));
+});
+
+test("identity facts sit in two columns, and a settings grid drops a fieldset's own box", () => {
+  const css = compile('@include authoring.identity; fieldset { @include authoring.settings-grid; }');
+  assert.match(css, /\.identity \{[^}]*grid-template-columns: max-content minmax\(0, 1fr\)/);
+  assert.match(css, /fieldset \{[^}]*border: 0;[^}]*min-width: 0;/);
 });
 
 test('authoring labels are muted and medium, as form labels are, without forcing label layout', () => {

@@ -1,4 +1,5 @@
-// Finite spacing recipes for compact rows and control/glyph alignment.
+// Finite spacing recipes for control/glyph alignment and derived insets. A padding, margin or gap that
+// is made of whole scale steps is written from the tokens and needs no recipe.
 // Consumers select a recipe; they cannot pass a size, multiplier or arbitrary expression.
 // These preserve the existing geometry while keeping every derived measurement central.
 @use 'sass:map';
@@ -12,9 +13,16 @@ $property-slot: 18px;
 $form-toolbar-size: 30px;
 // Editor: the padding around an occurrence action's glyph, and how far the action's box reaches past
 // the property slot on each side when the two share a centre.
-$-occurrence-action-inset: tokens.$space-3 * 0.5;
+$-occurrence-action-inset: tokens.$space-1-5;
 $occurrence-action-size: tokens.$icon-size-default + 2 * $-occurrence-action-inset;
 $-occurrence-action-overhang: math.div(tokens.$icon-size-default - $property-slot, 2) + $-occurrence-action-inset;
+// Editor: an occurrence chip, a fifth smaller than Material's 32px.
+$occurrence-chip-height: 26px;
+// Editor: how far a field's occurrence row is drawn up over the field's title row. The row centres on
+// the title, so one action inset of it hangs below.
+$occurrence-row-overlap: $occurrence-action-size - $-occurrence-action-inset;
+// Editor: an element's heading, which the element's occurrence row covers exactly.
+$element-heading-height: tokens.$control-height-default + tokens.$space-3;
 // Editor: how much further an element's heading is inset than its body, on either side.
 $-element-heading-offset: calc(var(--_cee-element-heading-inset) - var(--_cee-element-body-inset));
 
@@ -28,6 +36,21 @@ $icon-button-small: tokens.$icon-size-small + 2 * tokens.$space-1;
 // The smallest a pointer target may be, from WCAG 2.2's success criterion 2.5.8. A control that its
 // own content would make smaller takes this as its minimum.
 $target-size-minimum: 24px;
+
+// A native checkbox or radio button, at the size browsers draw one.
+$native-choice-size: 13px;
+
+// An icon as large as the text it stands in, which follows that text's size.
+$text-icon-size: 1em;
+
+// How far each level of a tree is indented from the one above it. The wide indent is for a tree whose
+// rows lead with a checkbox, which a narrower one would leave under the parent's label.
+$tree-indent: var(--cedar-space-4);
+$tree-indent-wide: var(--cedar-space-6);
+
+// The offset that centres a small icon in a default control, for an icon placed over the control rather
+// than laid out inside it. It reads the custom properties, so it follows the control's density.
+$control-icon-offset: calc((var(--cedar-control-height-default) - var(--cedar-icon-size-small)) / 2);
 
 // Sizes no role describes, named so that a consumer says what a size is for instead of borrowing a
 // token whose value happens to match. Each belongs to the component named in its comment.
@@ -63,6 +86,9 @@ $designer-invalid-stripe-width: 3px;
 // control.
 $designer-annotation-type-column-width: 96px;
 $designer-control-cell-width: calc(var(--cedar-control-height-default) + 2 * var(--cedar-space-2));
+// Designer: the alternate questions table's last column, which holds one small icon button and its cell
+// padding.
+$designer-icon-cell-width: $icon-button-small + 2 * tokens.$space-1;
 
 // Designer: the preview's toolbar, and the select and close button that sit in it.
 $designer-preview-bar-height: 40px;
@@ -75,11 +101,11 @@ $designer-panel-toggle-size: 32px;
 $designer-scrollbar-width: 6px;
 // Designer: the least height the designer element takes, whatever its host gives it.
 $designer-min-height: 500px;
-// Designer: two stacking positions between the shared layers. A card's settings toggle sits one
-// above the sticky layer, so that it clears the insertion area between cards. A panel drawn over
-// the canvas sits between the sticky and menu layers, so that canvas content scrolls under it and
-// its menus open over it. The field library is one, and so is the Overview on a narrow host.
-$designer-settings-toggle-layer: tokens.$layer-sticky + 1;
+// Designer: two stacking positions between the shared layers. A card's settings toggle takes the
+// raised sticky layer, so that it clears the insertion area between cards. A panel drawn over the
+// canvas sits between the sticky and menu layers, so that canvas content scrolls under it and its
+// menus open over it. The field library is one, and so is the Overview on a narrow host.
+$designer-settings-toggle-layer: tokens.$layer-sticky-raised;
 $designer-library-layer: 30;
 
 // Editor: the ring between a single-choice marker's outline and its filled centre.
@@ -96,16 +122,14 @@ $-recipes: (
   form-content: (
     0 clamp(#{tokens.$space-3}, 3cqi, 32px) tokens.$space-6,
   ),
-  outline-row: (
-    calc(var(--cedar-space-1) / 2) 0,
-  ),
   control-content-inset: (calc((var(--_cedar-height) - var(--_cedar-line-height)) / 2)),
   control-icon-inset: (calc((var(--_cedar-height) - #{tokens.$icon-size-large}) / 2)),
   // CEE's read-only suffix action, before a compact/authoring host overrides its box.
   default-control-icon-inset: (math.div(tokens.$control-height-default - tokens.$icon-size-large, 2)),
-  // The term picker's hierarchy retains its existing rem-based indentation. The component supplies depth,
-  // not a computed padding; root font size and arbitrarily deep trees remain supported.
-  term-picker-tree-inset: (calc(var(--_cetp-tree-depth, 0) * 0.9rem)),
+  // Editor: a page break's previous and next buttons, a large icon in a box as tall as a listing row.
+  page-action-icon-inset: (math.div($table-row-height - tokens.$icon-size-large, 2)),
+  // The term picker supplies a row's depth rather than a computed padding, so a tree may be of any depth.
+  term-picker-tree-inset: (calc(var(--_cetp-tree-depth, 0) * #{$tree-indent})),
   outlined-content-inset: (calc(var(--_cedar-padding) - 1px)),
   element-heading-inset: (calc(#{tokens.$space-6} + #{tokens.$space-4})),
   // Editor: an element's body, content and heading insets once its component is narrow, in
@@ -116,7 +140,6 @@ $-recipes: (
   form-action-alignment: (
     math.div($property-slot - tokens.$icon-size-small, 2) - math.div($form-toolbar-size - tokens.$icon-size-default, 2),
   ),
-  occurrence-action-inset: ($-occurrence-action-inset),
   editable-occurrence-alignment: (
     calc(
       #{$header-action-slot} + #{tokens.$icon-size-small} + #{tokens.$space-1} +
@@ -142,16 +165,8 @@ $-recipes: (
   header-action-reserve: (
     $header-action-slot + tokens.$space-2,
   ),
-  // Static, because CEE renders in hosts that declare no CEDAR properties.
-  compact: (calc(tokens.$space-1 / 2)),
   compact-cell: (
-    calc(var(--cedar-space-1) / 2) var(--cedar-space-1),
-  ),
-  compact-row: (
-    calc(#{tokens.$space-1} / 2) tokens.$space-2,
-  ),
-  control-row: (
-    calc(var(--cedar-space-3) / 2) var(--cedar-space-3),
+    var(--cedar-space-0-5) var(--cedar-space-1),
   ),
   preview-select: (
     calc(var(--cedar-space-1) * 0.75) calc(var(--cedar-space-2) * 3.75) calc(var(--cedar-space-1) * 0.75)
@@ -159,32 +174,7 @@ $-recipes: (
   ),
   nested-heading-alignment: (calc(var(--element-child-inset) / 2)),
   element-toggle-reserve: (calc(var(--cedar-space-3) + var(--cedar-space-6))),
-  control-inset: (calc(var(--cedar-space-3) / 2)),
   field-action-outdent: (calc(-1 * var(--cedar-space-1))),
-  field-heading: (
-    var(--cedar-space-1) calc(var(--cedar-space-3) / 2),
-  ),
-  field-control: (
-    calc(var(--cedar-space-3) / 2) var(--cedar-space-2),
-  ),
-  compact-break: (
-    calc(var(--cedar-space-1) / 2) 0 var(--cedar-space-1),
-  ),
-  inline-mark: (
-    0 calc(var(--cedar-space-1) / 2),
-  ),
-  search-hit-gap: (
-    calc(var(--cedar-space-1) / 2) var(--cedar-space-3),
-  ),
-  compact-status: (
-    calc(var(--cedar-space-1) / 2) 0 0 0,
-  ),
-  nested-search-hit: (
-    calc(var(--cedar-space-1) / 2) var(--cedar-space-2) var(--cedar-space-1) var(--cedar-space-6),
-  ),
-  search-chip: (
-    var(--cedar-space-2) calc(var(--cedar-space-1) / 2),
-  ),
   dialog-close-alignment: (calc((var(--cedar-icon-size-default) - var(--cedar-control-height-default)) / 2)),
   view-switch: (
     calc(var(--cedar-space-1) * 1.25) var(--cedar-space-2),
@@ -192,7 +182,6 @@ $-recipes: (
   resource-list-inset: (
     var(--cedar-space-3) calc(var(--cedar-space-1) / 4) calc(2 * var(--cedar-space-4)),
   ),
-  resource-card-inset: (calc(var(--cedar-space-1) + var(--cedar-space-1) / 2)),
   resource-action-reserve: (calc(var(--cedar-space-4) + var(--cedar-space-6) + var(--cedar-space-1))),
   resource-two-action-reserve: (calc(var(--cedar-space-4) + 2 * (var(--cedar-space-6) + var(--cedar-space-1)))),
   select-clearance: (

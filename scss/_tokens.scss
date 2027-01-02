@@ -13,8 +13,8 @@
 //
 // The names carry no component prefix. The module is used under an alias, so a consumer writes
 // `tokens.$font-size`, and the alias is where the scope belongs. `css/custom-properties.scss`
-// emits every scalar here as a `--cedar-` custom property; the two palette maps and the Material font string
-// are Sass inputs only.
+// emits every scalar here as a `--cedar-` custom property; the two palette maps, the Material type
+// levels and the Material font string are Sass inputs only.
 
 @use 'sass:map';
 
@@ -118,6 +118,65 @@ $brand-accent: (
   ),
 );
 
+// Material's M2 type levels on the shared scale, as the size and weight of each. An application that
+// still draws Material's M2 typography builds its config from this map and keeps Material's own line
+// height for every level, so no Material component changes height. Material's largest levels take the
+// title size. Like the palettes, the map is a Sass input only.
+$material-type-levels: (
+  headline-1: (
+    $font-size-artifact-title,
+    $font-weight-medium,
+  ),
+  headline-2: (
+    $font-size-artifact-title,
+    $font-weight-medium,
+  ),
+  headline-3: (
+    $font-size-artifact-title,
+    $font-weight-medium,
+  ),
+  headline-4: (
+    $font-size-artifact-title,
+    $font-weight-medium,
+  ),
+  headline-5: (
+    $font-size-artifact-title,
+    $font-weight-medium,
+  ),
+  headline-6: (
+    $font-size-large,
+    $font-weight-medium,
+  ),
+  subtitle-1: (
+    $font-size,
+    $font-weight-regular,
+  ),
+  subtitle-2: (
+    $font-size,
+    $font-weight-medium,
+  ),
+  body-1: (
+    $font-size,
+    $font-weight-regular,
+  ),
+  body-2: (
+    $font-size,
+    $font-weight-regular,
+  ),
+  caption: (
+    $font-size-small,
+    $font-weight-regular,
+  ),
+  button: (
+    $font-size,
+    $font-weight-medium,
+  ),
+  overline: (
+    $font-size-small,
+    $font-weight-regular,
+  ),
+);
+
 // Colour roles
 
 // The theme colour: links, icons, focus, selection marks and filled actions. The strong variant is
@@ -172,8 +231,12 @@ $row-height-compact: 28px;
 
 // Space, shape and elevation
 
-// Every padding, margin and gap is a step of this scale.
+// Padding, margins and gaps take a step of this scale. The two half steps, 2px and 6px, sit inside a
+// compact row, chip or control, where the whole steps on either side are too tight or too loose. A
+// measurement that aligns one thing with another derives from these steps in `spacing`.
+$space-0-5: 2px;
 $space-1: 4px;
+$space-1-5: 6px;
 $space-2: 8px;
 $space-3: 12px;
 $space-4: 16px;
@@ -198,8 +261,10 @@ $motion-duration-fast: 120ms;
 $motion-duration-normal: 200ms;
 $motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
-// Ordered within a host's stacking context.
+// Ordered within a host's stacking context. The raised layer clears the sticky one beside it, as a
+// pinned column's heading clears the pinned cells that scroll beneath it.
 $layer-sticky: 10;
+$layer-sticky-raised: 11;
 $layer-menu: 100;
 $layer-modal: 1000;
 $layer-overlay: 1100;
